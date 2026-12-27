@@ -1,41 +1,56 @@
 # ph-retirement-ra7641 接手紀錄
 
-## 施工前查核與適用條件
+## 基本資訊與歸類（2026-12-27）
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **專案名稱**：PH RA 7641 Retirement Pay（菲律賓 RA 7641 法定退休金）
+- **產品分類**：**(A) 類硬法規／硬格式地區限定 App**
+- **適用地區代碼**：`data-region="PH"`（Philippines）
+- **目前版本**：`v001 · Beta`（`version.js` = `'v001'`）
+- **語系政策（R127）**：`Beta` 期單語 `[en]`（隱藏 `#language`，頂列高度 44px ≤ 56px）；轉正式版前必補齊全 18 語系 UI。
+- **發布狀態**：已完成本機實作、硬防線、評審團 2.1 複驗（94/100 PASS）與乾淨本機提交；**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
 
-## 預覽編號
+## 法規常數與公式稽核（R130）
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `calc.js` 導出 `LAW_META`：`region: 'PH'`、`taxYear: '2025-2026'`、`effectiveFrom: '1993-01-07'`、`reviewDue: '2027-01-31'`、`authority: 'Department of Labor and Employment (DOLE) / Bureau of Internal Revenue (BIR)'`、`officialUrl: 'https://bwc.dole.gov.ph/'`。
+- **22.5 天法定公式**：`15` 天基本工資 ＋ `5` 天服務獎勵假（SIL）＋ `2.5` 天 1/12 第 13 個月薪 ＝ `22.5` 天/核定年資。採**整數 Centavos（1 PHP = 100 centavos）**運算，確保 `base15 + sil5 + thirteenth25 === statutoryTotal` 零尾差守恆。
+- **年資與日期**：支援完成年/月輸入及起訖日期（`Date.UTC()` 精確年月差與月底夾緊、免疫 DST）；滿 5 年實際服務後，滿 6 個月畸零月數進位 1 年。
+- **例外與稅務**：涵蓋私部門 60 自願／65 強制、地下礦工 50/60（RA 10757）、≤10 人小規模零售/服務/農業豁免、公司自訂天數比較、NIRC Sec. 32(B)(6)(a) 免稅檢核與 A4 計算證明表列印／CSV 匯出（UTF-8 BOM ＋ 公式跳脫）。
 
-## 歷史版本
+## 硬防線與評審團 2.1 實測結果
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- **單元與架構測試**：`node --test tools/verify.mjs` → **21/21 pass**
+- **靜態規範檢查**：`node ../webapp-kit/tools/stability-lint.mjs . --strict` → **0 error(s), 0 warn(s)**
+- **無頭混沌煙霧**：`node ../webapp-kit/tools/stability-smoke.mjs .` → **8/8 gates pass, 0 warn**
+- **雙端截圖視口量測**（無頭 Edge，隔離 Context，CDP 禁下載）：
+  - 桌機 `1280×800`：`topbarHeight=44px`, `shRatio=1.00`, 0 水平溢位
+  - 手機 `390×844`（Calculator）：`topbarHeight=44px`, `shRatio=1.23`, 0 水平溢位
+  - 手機 `390×844`（Breakdown & Print）：`topbarHeight=44px`, `shRatio=1.00`, 0 水平溢位
+- **獨立唯讀「評審團 2.1」最終評分**：**94 / 100（PASS，0 P0 / 0 P1）**
+  - 第一輪（80/100 REVISE）：修正 `oninput` 搶寫聚焦輸入框（P0）、桌機左欄高度收斂與手機 2×2 按鈕列及明細頁不重複摘要條（P1）、R099 4.5s Undo 與 R137 頂部安全區 Toast 及列印 `[hidden]` 防滲漏（P1）。
+  - 第二輪複驗（94/100 PASS）：R105 / R110 / R099 / R053 / R127 / R130 / R161 / R170 全部 Pass。
 
-## 正式站瀏覽統計
+## 公開清單 18 語系一句話自然簡介草稿（R040）
 
-- 使用 taione 的 GoatCounter，限定正式站 /ph-retirement-ra7641/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- **en**: Calculate Philippines RA 7641 statutory retirement pay (22.5 days/year), 6-month rounding, and BIR tax exemption offline.
+- **zh-TW**: 離線試算菲律賓 RA 7641 法定退休金（每年 22.5 天公式）、6 個月進位與 BIR 免稅資格，並支援列印 A4 計算表。
+- **zh-CN**: 离线测算菲律宾 RA 7641 法定退休金（每年 22.5 天公式）、6 个月进位与 BIR 免税资格，并支持打印 A4 计算表。
+- **ja**: フィリピン RA 7641 法定退職金（年22.5日分）、6ヶ月端数切上げ、BIR非課税判定をオフラインで試算できます。
+- **ko**: 필리핀 RA 7641 법정 퇴직금(연 22.5일 기준), 6개월 이상 반올림 및 BIR 비과세 여부를 오프라인으로 계산합니다.
+- **es**: Calcula sin conexión la pensión legal de jubilación RA 7641 en Filipinas (22.5 días/año), redondeo de 6 meses y exención BIR.
+- **pt**: Calcule offline a aposentadoria legal RA 7641 nas Filipinas (22,5 dias/ano), arredondamento de 6 meses e isenção fiscal BIR.
+- **fr**: Calculez hors ligne l'indemnité légale de retraite RA 7641 aux Philippines (22,5 jours/an), l'arrondi à 6 mois et l'exonération BIR.
+- **de**: Berechnen Sie offline die gesetzliche Ruhestandszahlung nach RA 7641 auf den Philippinen (22,5 Tage/Jahr) samt BIR-Steuerprüfung.
+- **it**: Calcola offline la liquidazione pensionistica legale RA 7641 nelle Filippine (22,5 giorni/anno), arrotondamento a 6 mesi ed esenzione BIR.
+- **ru**: Офлайн-калькулятор пенсионного пособия по закону RA 7641 на Филиппинах (22,5 дня в год) с проверкой стажа и налогов BIR.
+- **tr**: Filipinler RA 7641 yasal emeklilik ödemesini (yılda 22,5 gün), 6 ay yuvarlamasını ve BIR vergi muafiyetini çevrimdışı hesaplayın.
+- **ar**: احسب مكافأة التقاعد القانونية RA 7641 في الفلبين (22.5 يومًا/سنة) وتقريب 6 أشهر وإعفاء BIR دون اتصال بالإنترنت.
+- **hi**: फिलीपींस के RA 7641 वैधानिक सेवानिवृत्ति वेतन (22.5 दिन/वर्ष), 6-माह राउंडिंग और BIR कर छूट की ऑफ़लाइन गणना करें।
+- **bn**: ফিলিপাইনের RA 7641 বিধিবদ্ধ অবসর ভাতা (বছরে ২২.৫ দিন), ৬ মাসের রাউন্ডিং ও BIR কর ছাড় অফলাইনে হিসাব করুন।
+- **id**: Hitung uang pensiun wajib RA 7641 Filipina (22,5 hari/tahun), pembulatan 6 bulan, dan status bebas pajak BIR secara luring.
+- **vi**: Tính trợ cấp hưu trí luật định RA 7641 tại Philippines (22,5 ngày/năm), làm tròn từ 6 tháng và miễn thuế BIR ngoại tuyến.
+- **th**: คำนวณเงินเกษียณตามกฎหมาย RA 7641 ของฟิลิปปินส์ (22.5 วันต่อปี) การปัดเศษ 6 เดือน และสิทธิยกเว้นภาษี BIR แบบออฟไลน์
 
-## 共用測試清單
+## 待辦與正式版升級條件
 
-依 webapp-kit 的 publishing.md 把 ph-retirement-ra7641 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+1. 由「GH 發布員」依序完成建倉、推送 `main`、啟用 GitHub Pages 與投遞 `directory-queue`。
+2. 未來摘除 `Beta` 轉正式版前：依 `languages.md` 補齊 `locales.js` 全 18 語系 UI 並執行 `PERSONA-QA.md` 驗收。

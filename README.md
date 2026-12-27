@@ -1,45 +1,27 @@
-# ph-retirement-ra7641
+# PH RA 7641 Retirement Pay
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+An offline-first calculator for **Philippines statutory retirement pay** under **Republic Act No. 7641** (Article 302 of the Labor Code of the Philippines).
 
-## Page views
+## What It Calculates
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/ph-retirement-ra7641/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+- **22.5-Day Statutory Formula (`15 + 5 + 2.5`)**:
+  - **15 days** latest basic salary
+  - **5 days** Service Incentive Leave (SIL)
+  - **2.5 days** (1/12 of 13th-month pay)
+- **Daily Rate Conversion**: Supports direct daily rates or monthly basic salary with standard DOLE factors (`313/12`, `261/12`, `365/12`, or `30`).
+- **6-Month Rounding & 5-Year Minimum Tenure**: Computes service tenure from completed years/months or exact hire/retirement dates (`Date.UTC`), rounding fractions of **≥ 6 months** up to one full year once the **5-year** minimum service threshold is met.
+- **Eligibility & Exceptions**: Checks standard private-sector retirement age (**60 optional / 65 compulsory**), underground/surface mining exception (**50 / 60** under RA 10757), small retail/service/agricultural exemption (**≤ 10 regular employees**), and optional company/CBA plan comparison.
+- **BIR Tax Exemption Check**: Flags statutory tax exemption under **NIRC Sec. 32(B)(6)(a)**.
+- **A4 Computation Sheet & CSV Export**: Clean A4 print layout (`@media print`), plain-text summary copy, and UTF-8 CSV export.
 
-## Updates and offline use
+## Privacy & Offline Use
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+All calculations run 100% locally in your browser with zero external requests or tracking of salary/personal inputs. Download the portable `offline.html` file for permanent offline use.
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+## Disclaimer
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+For local estimation and reference only. Does not constitute official legal, DOLE, or BIR tax advice.
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
+## License
 
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
-
-## Development
-
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
-
-```sh
-node tools/prepare-preview.mjs
-node --test tools/verify.mjs
-node tools/preview.mjs
-```
-
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
-
-## Author and license
-
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
-
-[MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)
+[MIT License](./LICENSE) · © 2026 TaiOne

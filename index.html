@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="PH">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ph-retirement-ra7641 — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Philippines RA 7641 (Labor Code Art. 302) statutory retirement pay calculator: 22.5 days per year of service (15 + 5 SIL + 2.5 13th-month), age 60/65 &amp; 5-year tenure check, BIR tax exemption, and A4 sheet print. 100% offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ph-retirement-ra7641">
-  <meta property="og:description" content="ph-retirement-ra7641 — a simple offline counter for phones, tablets and desktops.">
-  <title>ph-retirement-ra7641</title>
+  <meta property="og:title" content="PH RA 7641 Retirement Pay">
+  <meta property="og:description" content="Calculate Philippines statutory retirement pay under RA 7641 (22.5 days/year) with 6-month rounding, BIR tax check, and A4 print sheet offline.">
+  <title>PH RA 7641 Retirement Pay</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,276 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">ph-retirement-ra7641</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">PH RA 7641 Retirement Pay</strong>
+          <span class="region-badge" data-text="regionBadge">PH</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Legal Basis" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="17.5" r="0.8"/></svg>
+      <span data-text="lawReviewBanner">Statutory parameters (2025–2026) are due for annual review. Calculations remain available — please verify against the latest DOLE/BIR issuances.</span>
+    </div>
+
+    <div id="mobileSummaryBar" class="mobile-summary-bar" aria-live="polite">
+      <div class="msb-left">
+        <span id="msbStatus" class="msb-status">Eligible · Optional</span>
+        <span id="msbSub" class="msb-sub num">13 yrs × 22.5 days</span>
+      </div>
+      <strong id="msbAmount" class="msb-amount num" dir="ltr">₱0.00</strong>
+    </div>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Calculator views">
+      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInputs" class="left-col mobile-panel is-active" aria-labelledby="tabInputs">
+        <div class="card preset-card">
+          <div class="preset-bar">
+            <div class="preset-chips" role="group" aria-label="Load sample scenario">
+              <button type="button" class="chip-btn" data-sample="opt60" data-text="sampleOpt1">60y · ₱35k · 12y7m</button>
+              <button type="button" class="chip-btn" data-sample="comp65" data-text="sampleComp">65y · ₱45k · 15y</button>
+              <button type="button" class="chip-btn" data-sample="daily" data-text="sampleDaily">₱895/d · 8y6m</button>
+            </div>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <h2 class="sec-title" data-text="salarySection">1. Latest Salary &amp; Daily Rate</h2>
+          <div class="seg-row" role="group" aria-label="Salary basis">
+            <button id="payTypeMonthly" type="button" class="seg-btn" aria-pressed="true" data-text="payTypeMonthly">Monthly Salary</button>
+            <button id="payTypeDaily" type="button" class="seg-btn" aria-pressed="false" data-text="payTypeDaily">Daily Rate</button>
+          </div>
+
+          <div class="field">
+            <label id="salaryInputLabel" for="salaryInput" class="label" data-text="salaryLabelMonthly">Latest Monthly Basic Salary (PHP)</label>
+            <div class="input-box">
+              <span class="prefix" aria-hidden="true">₱</span>
+              <input id="salaryInput" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="100" value="35000" dir="ltr">
+            </div>
+          </div>
+
+          <div id="factorRow" class="field">
+            <label for="factorSelect" class="label" data-text="factorLabel">DOLE Monthly-to-Daily Divisor</label>
+            <select id="factorSelect">
+              <option value="313">313/12 (26.08 days/mo · 6-day week)</option>
+              <option value="261">261/12 (21.75 days/mo · 5-day week)</option>
+              <option value="365">365/12 (30.42 days/mo · calendar)</option>
+              <option value="30">30.00 days/mo (fixed 30-day)</option>
+            </select>
+          </div>
+
+          <div class="daily-pill">
+            <span data-text="dailyPreviewLabel">Computed Daily Rate</span>
+            <strong id="dailyPreview" class="num" dir="ltr">₱0.00</strong>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <h2 class="sec-title" data-text="tenureSection">2. Age &amp; Service Tenure</h2>
+
+          <div class="field">
+            <label for="ageInput" class="label" data-text="ageLabel">Employee Age at Retirement</label>
+            <div class="age-row">
+              <div class="input-box">
+                <input id="ageInput" type="number" size="1" inputmode="numeric" min="18" max="100" step="1" value="60" dir="ltr">
+                <span class="suffix">yrs</span>
+              </div>
+              <button id="agePreset60" type="button" class="chip-btn" data-text="agePreset60">60 (Optional)</button>
+              <button id="agePreset65" type="button" class="chip-btn" data-text="agePreset65">65 (Compulsory)</button>
+            </div>
+          </div>
+
+          <div class="seg-row" role="group" aria-label="Tenure input mode">
+            <button id="tenureByYears" type="button" class="seg-btn" aria-pressed="true" data-text="tenureByYears">Years &amp; Months</button>
+            <button id="tenureByDates" type="button" class="seg-btn" aria-pressed="false" data-text="tenureByDates">Hire &amp; Exit Dates</button>
+          </div>
+
+          <div id="yearsGroup" class="grid-2">
+            <div class="field">
+              <label for="yearsInput" class="label" data-text="yearsLabel">Completed Years</label>
+              <input id="yearsInput" type="number" size="1" inputmode="numeric" min="0" max="70" step="1" value="12" dir="ltr">
+            </div>
+            <div class="field">
+              <label for="monthsInput" class="label" data-text="monthsLabel">Extra Months (0–11)</label>
+              <input id="monthsInput" type="number" size="1" inputmode="numeric" min="0" max="11" step="1" value="7" dir="ltr">
+            </div>
+          </div>
+
+          <div id="datesGroup" class="grid-2" hidden>
+            <div class="field">
+              <label for="hireDateInput" class="label" data-text="hireDateLabel">Date Hired</label>
+              <input id="hireDateInput" type="date" size="1" value="2013-05-01" dir="ltr">
+            </div>
+            <div class="field">
+              <label for="retireDateInput" class="label" data-text="retireDateLabel">Retirement Date</label>
+              <input id="retireDateInput" type="date" size="1" value="2025-12-01" dir="ltr">
+            </div>
+          </div>
+
+          <p id="tenureSummaryText" class="tenure-note num"></p>
+        </div>
+
+        <details id="advancedOptions" class="card form-sec">
+          <summary data-text="exceptionsSection">Exceptions, Company Plan &amp; Print Labels</summary>
+          <div class="adv-body">
+            <label class="check-row">
+              <input id="isMinerCheck" type="checkbox">
+              <span data-text="isMinerLabel">Underground / surface miner (RA 10757: age 50 optional / 60 compulsory)</span>
+            </label>
+            <label class="check-row">
+              <input id="exemptSmallCheck" type="checkbox">
+              <span data-text="exemptSmallLabel">Small retail, service, or agricultural employer (≤ 10 regular staff — statutory exemption)</span>
+            </label>
+            <div class="field">
+              <label for="customDaysInput" class="label" data-text="customDaysLabel">Company / CBA rate (days/yr, statutory min = 22.5)</label>
+              <input id="customDaysInput" type="number" size="1" inputmode="decimal" min="22.5" max="365" step="0.5" value="22.5" dir="ltr">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="employeeNameInput" class="label" data-text="employeeNameLabel">Employee Name (optional, for A4 print only)</label>
+                <input id="employeeNameInput" type="text" size="1" autocomplete="off" placeholder="Optional">
+              </div>
+              <div class="field">
+                <label for="companyNameInput" class="label" data-text="companyNameLabel">Employer / Company Name (optional, for A4 print only)</label>
+                <input id="companyNameInput" type="text" size="1" autocomplete="off" placeholder="Optional">
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section id="panelBreakdown" class="right-col mobile-panel" aria-labelledby="tabBreakdown">
+        <div class="print-header print-only">
+          <div class="print-title-block">
+            <strong>STATUTORY RETIREMENT PAY COMPUTATION SHEET</strong>
+            <span>Republic Act No. 7641 (Art. 302, Labor Code of the Philippines)</span>
+          </div>
+          <div class="print-meta">
+            <div><span>Employee:</span> <strong id="printEmployee">—</strong></div>
+            <div><span>Employer:</span> <strong id="printCompany">—</strong></div>
+            <div><span>Tenure:</span> <strong id="printTenure" class="num">—</strong></div>
+            <div><span>Age:</span> <strong id="printAge" class="num">—</strong></div>
+          </div>
+        </div>
+
+        <div class="card hero-card" aria-live="polite">
+          <div class="badge-row">
+            <span id="eligibilityBadge" class="status-badge is-ok">Eligible · Optional (60+)</span>
+            <span id="birBadge" class="status-badge is-neutral">BIR Tax-Exempt (NIRC Sec. 32(B)(6)(a))</span>
+          </div>
+          <span id="heroLabel" class="label" data-text="heroLabelEligible">Statutory Minimum Retirement Pay</span>
+          <output id="heroOutput" class="hero-output num" dir="ltr">₱0.00</output>
+          <p id="heroSub" class="hero-sub num" dir="ltr"></p>
+          <p id="referenceNotice" class="ref-notice num" hidden></p>
+        </div>
+
+        <div class="card bd-card">
+          <h2 class="sec-title" data-text="bdHeading">22.5-Day Statutory Formula Breakdown</h2>
+          <div class="bd-list">
+            <div class="bd-row">
+              <span data-text="bd15">15 days Basic Salary</span>
+              <strong id="bd15Val" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div class="bd-row">
+              <span data-text="bd5">5 days Service Incentive Leave (SIL)</span>
+              <strong id="bd5Val" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div class="bd-row">
+              <span data-text="bd25">2.5 days 1/12 of 13th-Month Pay</span>
+              <strong id="bd25Val" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div class="bd-row bd-total">
+              <span id="bdTotalLabel">Statutory Total (22.5 days × 13 yr)</span>
+              <strong id="bdTotalVal" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div id="bdCompanyRow" class="bd-row" hidden>
+              <span id="bdCompanyLabel">Company / CBA Plan</span>
+              <strong id="bdCompanyVal" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div id="bdExcessRow" class="bd-row" hidden>
+              <span data-text="bdExcess">Excess over Statutory Minimum</span>
+              <strong id="bdExcessVal" class="num" dir="ltr">₱0.00</strong>
+            </div>
+          </div>
+
+          <ul class="check-list" aria-label="Eligibility checklist">
+            <li id="chkAgeItem" class="chk-item is-pass">
+              <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span id="chkAgeText">Age ≥ 60 yrs met</span>
+            </li>
+            <li id="chkTenureItem" class="chk-item is-pass">
+              <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span id="chkTenureText">Service ≥ 5 yrs met</span>
+            </li>
+            <li id="chkEmployerItem" class="chk-item is-pass">
+              <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span id="chkEmployerText">Covered private employer</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="action-row">
+          <button id="copySummaryBtn" type="button" class="btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy Summary</span>
+          </button>
+          <button id="printSheetBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printSheet">Print A4 Sheet</span>
+          </button>
+          <button id="downloadCsvBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+            <span data-text="downloadCsv">Export CSV</span>
+          </button>
+        </div>
+
+        <div class="print-signatures print-only">
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            <span>Prepared by / HR Representative</span>
+          </div>
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            <span>Conformed by / Retiring Employee</span>
+          </div>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort">Local estimate only · Not official legal, DOLE, or BIR tax advice · Based on PH Labor Code Art. 302 (RA 7641) &amp; NIRC Sec. 32(B)(6)(a) (2025–2026).</p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Legal Basis</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
-    <div class="lang-row">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
-    </div>
     <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Philippines RA 7641 Statutory Formula</h3>
+      <p data-text="rulesFormulaNote"></p>
+      <p data-text="rulesExceptionNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,15 +317,20 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ph-retirement-ra7641&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ph-retirement-ra7641&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>
