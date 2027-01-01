@@ -41,3 +41,6 @@
 ## 📥 第四層：近期討論收件區（待壓縮）
 
 - 2026-12-27｜v001 Beta 初版開發完成：通過 `verify.mjs` 21/21、`stability-lint --strict` 0 err / 0 warn、`stability-smoke` 8/8 0 warn、評審團 2.1 複驗 94/100 PASS；已清理暫存截圖，完成本機提交並交由 GH 發布員統一建倉。
+- 2027-01-01｜**A 軌 `calculator-kit` v1.1.0 同位取代完成（v002）**：以 `tools/calculator-kit/descriptor.json`＋`tools/oracles/index.json` 作為單一真實來源編譯產出 `calc-kit.js`/`calc-descriptor.js`；三方對拍 1,626 筆（0 regression / 0 unresolved）並揪出 22 筆舊版隱藏缺陷（閏日 `2000-02-29→2005-02-28` 舊版少算成 4y11m30d 誤判失格 PHP 0、`2019-03-31→2024-09-30` 舊版 5y5m30d 少算 PHP 22,500、以及 `months=12` 靜默夾緊 `PH-RETIREMENT-RA7641-P2-001`）。`LAW_META.reviewDue` 收緊對齊 `docs/LAW-SPEC.md` 之 `2027-01-15`。`verify-calc-app --require-law-spec --smoke` 全綠、自評 96/100（0 P0/P1）。
+- 2027-01-01｜**母版踩坑待回報共用規範（`ph-retirement-ra7641` 未 enroll 於 `audit.mjs`，故記錄備查）**：`webapp-kit/tools/calculator-kit/runtime/engine.mjs` 第 525 行 `parsedInputs` 只設 `field` 未設 `errorField`，使 `logic.if(isDatesMode, dateTenure, $in.months)` 在 `required:false` 的 `months=12` 失敗時，第 556 行誤將 `errorField` 覆寫為條件來源 `tenureMode`。繞開解法：於 `descriptor.json` 將分支輸入包入獨立 `round.clamp(args:[$in.months], errorField:"months")` 再餵給 `logic.if`。`[promote:global]`
+- 2027-01-01｜**錯誤狀態視覺防呆經驗**：`.grid-2` 未設 `align-items: start` 時，右側欄位長出 `.field-error` 會把左側 `<input>` 拉高變形；撤回結果時須同步清空 `#tenureSummaryText`、重設 `#bdTotalLabel`（去除殘留 `× 13 yr`）並將檢核項轉為 `is-pending` 灰字，避免誤顯示綠勾。

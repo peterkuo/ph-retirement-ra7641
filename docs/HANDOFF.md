@@ -62,3 +62,25 @@
 - **正式網址**：https://peterkuo.github.io/ph-retirement-ra7641/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs ph-retirement-ra7641 --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 同位取代完成（A 軌 `calculator-kit` v1.1.0，2027-01-01）
+
+- **發布版號**：`v002`（`version.js`、`index.html` feedback `?v=v002`、`offline.html` 皆已同步重建；`manifest.webmanifest` 維持 `scope: "./"`、`start_url: "./"` 無變動）
+- **單一引擎換代**：已建立 `tools/calculator-kit/descriptor.json`、`tools/oracles/index.json`（13 筆獨立 Oracle）與 `tools/calculator-kit/legacy-calc-baseline.cjs`，並透過 `webapp-kit` 編譯產出根目錄 `calc-kit.js`、`calc-descriptor.js` 與 `tools/calculator-kit/`、`tools/batch-profile.json`、`tools/batch-probes.mjs`（零 `webapp-kit` 依賴，符合 R236）。
+- **根治 `PH-RETIREMENT-RA7641-P2-001`**：`months`、`years`、`salaryPhp`、`age`、`customDays` 與起訖日期全面改由 `calculator-kit` 嚴格驗證，不再靜默夾緊（輸入 `months=12` 即時保留原值、顯示行內 `role="alert"`、撤回結果並停用複製／列印／CSV；切換至日期模式不受隱藏欄位影響）。
+- **法規與 `LAW-SPEC.md` 對齊**：`LAW_META.reviewDue` 自 `2027-01-31` 收緊對齊 R0-VERIFIED `docs/LAW-SPEC.md` 之 `2027-01-15`（`effectiveFrom: '1993-01-07'`、`effectiveTo: '2026-12-31'`、`ruleSetId: 'ph-ra7641-1993-2026'`、`timeZone: 'Asia/Manila'`）。保留既有 `age: 18..100` 完整支援（`LAW-SPEC.md` 標示 18..80 為示意，避免誤擋 81+ 歲退休勞工）。
+- **三方對拍抓出並修正 22 筆舊版隱藏缺陷（`legacyBugsFixed`）**：
+  - 舊版 `computeServiceDates` 於閏日／月底週年漏進位（例：`2000-02-29 → 2005-02-28` 舊版誤算 4y11m30d 喪失資格 PHP 0，新引擎 `date.tenure` 正確 5y0m0d → **PHP 112,500.00**；`2019-03-31 → 2024-09-30` 舊版誤算 5y5m30d 少算 PHP 22,500，新引擎正確 5y6m0d → **PHP 135,000.00**；`1999-01-31 → 2025-09-30` 舊版 26y7m30d，新引擎正確 26y8m0d）。
+  - 舊版對 `months=12` 靜默夾緊為 `11`，新引擎正確撤回結果並回報 `errorField: 'months'`。
+- **Parity Matrix（零功能閹割）**：
+  - `preserved`：月薪/日薪切換、DOLE 四組除數（313/261/365/30）、年齡 60/65 與 RA 10757 礦工 50/60、≤10 人小企業豁免、22.5 天整數 Centavos 守恆（15+5+2.5）、公司/CBA 自訂天數比較、BIR 免稅檢核、本機姓名/公司欄（禁分享）、3 組範例＋Reset 4.5s Undo、Copy/A4 Print/CSV（BOM＋公式跳脫）、PWA/離線單檔/歷史封存。
+  - `improved`：`PH-RETIREMENT-RA7641-P2-001` 非夾緊行內驗證撤回、`.grid-2` 錯誤對齊與停用按鈕視覺、`state.v1` ↔ `state.v2` 無損雙向回退演練。
+  - `corrected`：閏日／月底週年計算缺陷（22 筆對拍差異均確認新符 Oracle、舊誤算）、`reviewDue` 收緊對齊 `LAW-SPEC.md`（`2027-01-15`）。
+- **驗收紀錄**：
+  - 三方對拍（`node tools/differential-check.mjs`）：**1,626 / 1,626** 筆 Oracle 通過（`dualEngineMatched: 1,604`、`legacyBugsFixed: 22`、`regressions: 0`、`bothWrong: 0`、`unresolved: 0`、`invariantChecked: 4,878`、`invariantFailures: 0`、`metamorphic: PASS`、`mutationsCaught: 6/6`、`rollbackDrill: PASS`、`corruptV2Preserved: true`）。
+  - 單元測試：`node --test tools/verify.mjs` → **21/21 pass**。
+  - `verify-calc-app.mjs ph-retirement-ra7641 --require-law-spec --smoke` → **ok: true**（13 Oracles、8 R230 probes、`stability-lint --strict` 0 error / 0 warn / 1 info、`stability-smoke` 8/8 gates）。
+  - 雙端截圖自評（評審團 2.1 標準）：**96/100（PASS，0 P0 / 0 P1）**——桌機 `1280×800` `topbar=44px, shRatio=1.00, 0 overflowX`；桌機 `months=12` 撤回狀態對齊整潔、無重複錯誤字、無殘留 `× 13 yr`、無誤亮綠勾；手機 `390×844` Calculator `shRatio=1.23` / Breakdown `shRatio=1.00`；`consoleErrors: []`。
+- **待辦／跨專案回報**：
+  1. `webapp-kit` `tools/calculator-kit/runtime/engine.mjs` 缺口待共用規範窗口修繕（因 `ph-retirement-ra7641` 未在 `audit.mjs` enroll，無法直接 `audit.mjs submit`；已記錄於 `docs/KNOWLEDGE.md`）：`parsedInputs` 未設 `errorField: spec.id`，導致 `logic.if` 分支失敗時第 556 行誤將 `errorField` 覆寫為條件輸入（如 `tenureMode`）；本案已於 `descriptor.json` 以獨立 `round.clamp(..., errorField)` 繞開，未改動 `webapp-kit`。
+  2. `webapp-kit/tools/regional-inventory.json` 需由總控同步更新本案 `engine: "calculator-kit"`、`currentVersion: "v002"`、`reviewDue: "2027-01-15"`、`migrationStatus: "completed"`（本對話嚴禁修改 `webapp-kit`）。

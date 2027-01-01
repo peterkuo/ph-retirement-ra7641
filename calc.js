@@ -1,258 +1,432 @@
-'use strict';
-
-// Philippines Republic Act No. 7641 (Retirement Pay Law / Labor Code Art. 302)
-// Pure calculation engine using integer centavos (1 PHP = 100 centavos) and Date.UTC()
-// to guarantee zero rounding drift and immunity to daylight-saving-time shifts.
-
-const LAW_META = Object.freeze({
-  region: 'PH',
-  taxYear: '2025-2026',
-  effectiveFrom: '1993-01-07',
-  reviewDue: '2027-01-31',
-  authority: 'Department of Labor and Employment (DOLE) / Bureau of Internal Revenue (BIR)',
-  officialUrl: 'https://bwc.dole.gov.ph/'
-});
-
-const MONTHLY_FACTORS = Object.freeze({
-  '313': Object.freeze({ id: '313', numerator: 12, denominator: 313, daysPerMonth: 313 / 12, label: '313/12 (26.08 days/mo · 6-day week)' }),
-  '261': Object.freeze({ id: '261', numerator: 12, denominator: 261, daysPerMonth: 261 / 12, label: '261/12 (21.75 days/mo · 5-day week)' }),
-  '365': Object.freeze({ id: '365', numerator: 12, denominator: 365, daysPerMonth: 365 / 12, label: '365/12 (30.42 days/mo · calendar)' }),
-  '30': Object.freeze({ id: '30', numerator: 1, denominator: 30, daysPerMonth: 30, label: '30.00 days/mo (fixed 30-day)' })
-});
-
-const MAX_SALARY_CENTAVOS = 100_000_000_00; // PHP 100,000,000.00
-const STATUTORY_DAYS_PER_YEAR = 22.5;
-const MIN_SERVICE_YEARS = 5;
-
-function parseIsoUtcDate(isoStr) {
-  if (typeof isoStr !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoStr.trim());
-  if (!m) return null;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const ts = Date.UTC(y, mo - 1, d);
-  const dt = new Date(ts);
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return { year: y, month: mo, day: d, ts };
-}
-
-function daysInUtcMonth(year, month1Based) {
-  return new Date(Date.UTC(year, month1Based, 0)).getUTCDate();
-}
-
-function isLawReviewDue(referenceDate = new Date()) {
-  const due = parseIsoUtcDate(LAW_META.reviewDue);
-  if (!due) return false;
-  const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
-  if (Number.isNaN(ref.getTime())) return false;
-  const todayUtc = Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), ref.getUTCDate());
-  return todayUtc > due.ts;
-}
-
-function clampSalaryPhp(val, fallback = 35000) {
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  const centavos = Math.round(n * 100);
-  return Math.min(MAX_SALARY_CENTAVOS, Math.max(0, centavos)) / 100;
-}
-
-function toCentavos(phpAmount, fallback = 0) {
-  const n = Number(phpAmount);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(MAX_SALARY_CENTAVOS, Math.max(0, Math.round(n * 100)));
-}
-
-function clampInt(val, min, max, fallback) {
-  const n = Math.trunc(Number(val));
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
-function clampCustomDays(val, fallback = STATUTORY_DAYS_PER_YEAR) {
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(365, Math.max(STATUTORY_DAYS_PER_YEAR, Math.round(n * 100) / 100));
-}
-
-function computeServiceDates(hireIso, retireIso) {
-  const start = parseIsoUtcDate(hireIso);
-  const end = parseIsoUtcDate(retireIso);
-  if (!start || !end) return { valid: false, years: 0, months: 0, days: 0, totalDays: 0 };
-  if (end.ts < start.ts) return { valid: false, years: 0, months: 0, days: 0, totalDays: 0 };
-
-  let years = end.year - start.year;
-  let months = end.month - start.month;
-  let days = end.day - start.day;
-
-  if (days < 0) {
-    months -= 1;
-    const prevMonthYear = end.month === 1 ? end.year - 1 : end.year;
-    const prevMonth = end.month === 1 ? 12 : end.month - 1;
-    const clampedStartDay = Math.min(start.day, daysInUtcMonth(prevMonthYear, prevMonth));
-    days = daysInUtcMonth(prevMonthYear, prevMonth) - clampedStartDay + end.day;
+/* Thin single-engine calc.js backed by CalculatorKit + CalculatorDescriptor (R236).
+ * Source of truth: tools/calculator-kit/descriptor.json -> calc-descriptor.js + calc-kit.js.
+ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
   }
-  if (months < 0) {
-    years -= 1;
-    months += 12;
+  root.phRetirementRa7641Calc = api;
+  if (typeof module !== 'object' || !module.exports) {
+    Object.assign(root, api);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, (root) => {
+  'use strict';
+
+  const CK = (typeof module === 'object' && module.exports)
+    ? require('./calc-kit.js')
+    : root.CalculatorKit;
+  const DESC = (typeof module === 'object' && module.exports)
+    ? require('./calc-descriptor.js')
+    : root.CalculatorDescriptor;
+
+  if (!CK || !DESC) {
+    throw new Error('ph-retirement-ra7641: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
   }
 
-  const totalDays = Math.round((end.ts - start.ts) / 86_400_000);
-  return { valid: true, years, months, days, totalDays };
-}
+  const engine = CK.createCalculatorEngine(DESC);
 
-function normalizeConfig(input = {}) {
-  const payType = input.payType === 'daily' ? 'daily' : 'monthly';
-  const defaultPhp = payType === 'daily' ? 1342 : 35000;
-  const salaryPhp = clampSalaryPhp(input.salaryPhp, defaultPhp);
-  const factorKey = Object.hasOwn(MONTHLY_FACTORS, input.factorKey) ? input.factorKey : '313';
-  const age = clampInt(input.age, 18, 100, 60);
-  const tenureMode = input.tenureMode === 'dates' ? 'dates' : 'years';
-  const years = clampInt(input.years, 0, 70, 12);
-  const months = clampInt(input.months, 0, 11, 7);
-  const hireDate = parseIsoUtcDate(input.hireDate) ? input.hireDate : '2013-05-01';
-  const retireDate = parseIsoUtcDate(input.retireDate) ? input.retireDate : '2025-12-01';
-  const isMiner = Boolean(input.isMiner);
-  const exemptSmall = Boolean(input.exemptSmall);
-  const customDays = clampCustomDays(input.customDays, STATUTORY_DAYS_PER_YEAR);
-  const employeeName = typeof input.employeeName === 'string' ? input.employeeName.slice(0, 80) : '';
-  const companyName = typeof input.companyName === 'string' ? input.companyName.slice(0, 80) : '';
+  const LAW_META = Object.freeze({
+    ruleSetId: DESC.ruleSets[0].id,
+    region: DESC.LAW_META.region,
+    taxYear: DESC.LAW_META.taxYear,
+    effectiveFrom: DESC.LAW_META.effectiveFrom,
+    effectiveTo: DESC.LAW_META.effectiveTo,
+    reviewDue: DESC.LAW_META.reviewDue,
+    authority: DESC.LAW_META.authority,
+    officialUrl: DESC.LAW_META.officialUrl,
+    currency: DESC.format.currency,
+    timeZone: DESC.LAW_META.timeZone
+  });
 
-  return {
-    payType,
-    salaryPhp,
-    factorKey,
-    age,
-    tenureMode,
-    years,
-    months,
-    hireDate,
-    retireDate,
-    isMiner,
-    exemptSmall,
-    customDays,
-    employeeName,
-    companyName
-  };
-}
+  const STORAGE_KEYS = Object.freeze({
+    stateV1: 'ph-retirement-ra7641.state.v1',
+    stateV2: 'ph-retirement-ra7641.state.v2'
+  });
 
-function calculateRetirementPay(input = {}) {
-  const cfg = normalizeConfig(input);
-  const salaryCentavos = toCentavos(cfg.salaryPhp, 0);
-  const factor = MONTHLY_FACTORS[cfg.factorKey];
+  const MONTHLY_FACTORS = Object.freeze({
+    '313': Object.freeze({ id: '313', numerator: 12, denominator: 313, daysPerMonth: 313 / 12, label: '313/12 (26.08 days/mo · 6-day week)' }),
+    '261': Object.freeze({ id: '261', numerator: 12, denominator: 261, daysPerMonth: 261 / 12, label: '261/12 (21.75 days/mo · 5-day week)' }),
+    '365': Object.freeze({ id: '365', numerator: 12, denominator: 365, daysPerMonth: 365 / 12, label: '365/12 (30.42 days/mo · calendar)' }),
+    '30': Object.freeze({ id: '30', numerator: 1, denominator: 30, daysPerMonth: 30, label: '30.00 days/mo (fixed 30-day)' })
+  });
 
-  let dailyCentavos = salaryCentavos;
-  if (cfg.payType === 'monthly') {
-    dailyCentavos = Math.round((salaryCentavos * factor.numerator) / factor.denominator);
+  const MAX_SALARY_CENTAVOS = 100_000_000_00; // PHP 100,000,000.00
+  const STATUTORY_DAYS_PER_YEAR = 22.5;
+  const MIN_SERVICE_YEARS = 5;
+  const DEFAULT_EVAL_DATE = '2026-06-01';
+
+  const DEFAULTS = Object.freeze({
+    payType: 'monthly',
+    salaryPhp: '35000',
+    factorKey: '313',
+    age: '60',
+    tenureMode: 'years',
+    years: '12',
+    months: '7',
+    hireDate: '2013-05-01',
+    retireDate: '2025-12-01',
+    isMiner: false,
+    exemptSmall: false,
+    customDays: '22.5',
+    employeeName: '',
+    companyName: ''
+  });
+
+  function parseIsoUtcDate(isoStr) {
+    const parsed = CK.parseStrictIsoDate(isoStr);
+    if (parsed.status !== 'ok') return null;
+    const v = parsed.value;
+    return {
+      year: v.year,
+      month: v.month,
+      day: v.day,
+      ts: v.dayIndex * 86_400_000
+    };
   }
 
-  let actualYears = cfg.years;
-  let actualMonths = cfg.months;
-  let actualDays = 0;
-  let datesValid = true;
-
-  if (cfg.tenureMode === 'dates') {
-    const diff = computeServiceDates(cfg.hireDate, cfg.retireDate);
-    datesValid = diff.valid;
-    actualYears = diff.years;
-    actualMonths = diff.months;
-    actualDays = diff.days;
+  function isLawReviewDue(referenceDate = new Date()) {
+    const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
+    if (Number.isNaN(ref.getTime())) return false;
+    return CK.checkLawReviewDue(LAW_META, ref).due;
   }
 
-  const meetsTenure = datesValid && actualYears >= MIN_SERVICE_YEARS;
-  const roundedUpBySixMonths = actualMonths >= 6;
-  const creditedYears = datesValid ? actualYears + (roundedUpBySixMonths ? 1 : 0) : 0;
-
-  const optionalAge = cfg.isMiner ? 50 : 60;
-  const compulsoryAge = cfg.isMiner ? 60 : 65;
-  const meetsOptionalAge = cfg.age >= optionalAge;
-  const meetsCompulsoryAge = cfg.age >= compulsoryAge;
-  const meetsAge = meetsOptionalAge;
-  const retirementType = meetsCompulsoryAge ? 'compulsory' : meetsOptionalAge ? 'optional' : 'underage';
-
-  const coveredEmployer = !cfg.exemptSmall;
-  const statutoryEligible = datesValid && coveredEmployer && meetsTenure && meetsAge;
-  const birTaxExempt = statutoryEligible;
-
-  // Exact integer centavos breakdown (15 + 5 + 2.5 = 22.5 days/credited year)
-  // Conservation invariant: base15 + sil5 + thirteenth25 === referenceTotalCentavos
-  const referenceTotalCentavos = Math.round((dailyCentavos * 45 * creditedYears) / 2);
-  const base15Centavos = dailyCentavos * 15 * creditedYears;
-  const sil5Centavos = dailyCentavos * 5 * creditedYears;
-  const thirteenth25Centavos = referenceTotalCentavos - base15Centavos - sil5Centavos;
-
-  const statutoryTotalCentavos = statutoryEligible ? referenceTotalCentavos : 0;
-
-  // Optional Company / CBA custom rate (days per credited year)
-  const hasCustomRate = cfg.customDays > STATUTORY_DAYS_PER_YEAR;
-  const companyTotalCentavos = Math.round(dailyCentavos * cfg.customDays * creditedYears);
-  const excessOverStatutoryCentavos = Math.max(0, companyTotalCentavos - referenceTotalCentavos);
-
-  return {
-    config: cfg,
-    dailyCentavos,
-    salaryCentavos,
-    factor,
-    datesValid,
-    actualYears,
-    actualMonths,
-    actualDays,
-    roundedUpBySixMonths,
-    creditedYears,
-    optionalAge,
-    compulsoryAge,
-    meetsTenure,
-    meetsAge,
-    meetsCompulsoryAge,
-    retirementType,
-    coveredEmployer,
-    statutoryEligible,
-    birTaxExempt,
-    base15Centavos,
-    sil5Centavos,
-    thirteenth25Centavos,
-    referenceTotalCentavos,
-    statutoryTotalCentavos,
-    hasCustomRate,
-    companyTotalCentavos,
-    excessOverStatutoryCentavos
-  };
-}
-
-function formatPhp(centavos) {
-  const safe = Number.isFinite(centavos) ? Math.round(centavos) : 0;
-  const sign = safe < 0 ? '-' : '';
-  const abs = Math.abs(safe);
-  const pesos = Math.floor(abs / 100);
-  const cents = abs % 100;
-  return `${sign}₱${pesos.toLocaleString('en-US')}.${String(cents).padStart(2, '0')}`;
-}
-
-function escapeCsvCell(value) {
-  const str = String(value ?? '');
-  const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
-  if (/[",\n\r]/.test(safe)) {
-    return '"' + safe.replaceAll('"', '""') + '"';
+  function clampSalaryPhp(val, fallback = 35000) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    const centavos = Math.round(n * 100);
+    return Math.min(MAX_SALARY_CENTAVOS, Math.max(0, centavos)) / 100;
   }
-  return safe;
-}
 
-if (typeof module !== 'undefined') {
-  module.exports = {
+  function toCentavos(phpAmount, fallback = 0) {
+    const n = Number(phpAmount);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(MAX_SALARY_CENTAVOS, Math.max(0, Math.round(n * 100)));
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const n = Math.trunc(Number(val));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function clampCustomDays(val, fallback = STATUTORY_DAYS_PER_YEAR) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(365, Math.max(STATUTORY_DAYS_PER_YEAR, Math.round(n * 100) / 100));
+  }
+
+  function computeServiceDates(hireIso, retireIso) {
+    const res = CK.computeCompletedTenure(hireIso, retireIso, { feb29Policy: 'feb28' });
+    if (res.status !== 'ok') {
+      return { valid: false, years: 0, months: 0, days: 0, totalDays: 0, reason: res.reason };
+    }
+    const start = CK.parseStrictIsoDate(hireIso).value;
+    const end = CK.parseStrictIsoDate(retireIso).value;
+    return {
+      valid: true,
+      years: Number(res.value.fullYears),
+      months: Number(res.value.remMonths),
+      days: Number(res.value.remDays),
+      totalDays: end.dayIndex - start.dayIndex
+    };
+  }
+
+  function normalizeConfig(input = {}) {
+    const payType = input.payType === 'daily' ? 'daily' : 'monthly';
+    const defaultPhp = payType === 'daily' ? 1342 : 35000;
+    const salaryPhp = clampSalaryPhp(input.salaryPhp, defaultPhp);
+    const factorKey = Object.hasOwn(MONTHLY_FACTORS, input.factorKey) ? input.factorKey : '313';
+    const age = clampInt(input.age, 18, 100, 60);
+    const tenureMode = input.tenureMode === 'dates' ? 'dates' : 'years';
+    const years = clampInt(input.years, 0, 70, 12);
+    const months = clampInt(input.months, 0, 11, 7);
+    const hireDate = parseIsoUtcDate(input.hireDate) ? input.hireDate : '2013-05-01';
+    const retireDate = parseIsoUtcDate(input.retireDate) ? input.retireDate : '2025-12-01';
+    const isMiner = Boolean(input.isMiner);
+    const exemptSmall = Boolean(input.exemptSmall);
+    const customDays = clampCustomDays(input.customDays, STATUTORY_DAYS_PER_YEAR);
+    const employeeName = typeof input.employeeName === 'string' ? input.employeeName.slice(0, 80) : '';
+    const companyName = typeof input.companyName === 'string' ? input.companyName.slice(0, 80) : '';
+
+    return {
+      payType,
+      salaryPhp,
+      factorKey,
+      age,
+      tenureMode,
+      years,
+      months,
+      hireDate,
+      retireDate,
+      isMiner,
+      exemptSmall,
+      customDays,
+      employeeName,
+      companyName
+    };
+  }
+
+  function rawOrDefault(input, key, fallback) {
+    if (!input || !Object.prototype.hasOwnProperty.call(input, key) || input[key] === undefined) {
+      return fallback;
+    }
+    const v = input[key];
+    if (v === null) return '';
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NaN';
+    return String(v);
+  }
+
+  function toEngineInput(input = {}) {
+    const payType = rawOrDefault(input, 'payType', DEFAULTS.payType);
+    const defaultSalary = payType === 'daily' ? '1342' : DEFAULTS.salaryPhp;
+    const isMinerRaw = Object.prototype.hasOwnProperty.call(input, 'isMiner') && input.isMiner !== undefined
+      ? input.isMiner
+      : DEFAULTS.isMiner;
+    const exemptRaw = Object.prototype.hasOwnProperty.call(input, 'exemptSmall') && input.exemptSmall !== undefined
+      ? input.exemptSmall
+      : DEFAULTS.exemptSmall;
+
+    return {
+      payType,
+      salaryPhp: rawOrDefault(input, 'salaryPhp', defaultSalary),
+      factorKey: rawOrDefault(input, 'factorKey', DEFAULTS.factorKey),
+      age: rawOrDefault(input, 'age', DEFAULTS.age),
+      tenureMode: rawOrDefault(input, 'tenureMode', DEFAULTS.tenureMode),
+      years: rawOrDefault(input, 'years', DEFAULTS.years),
+      months: rawOrDefault(input, 'months', DEFAULTS.months),
+      hireDate: rawOrDefault(input, 'hireDate', DEFAULTS.hireDate),
+      retireDate: rawOrDefault(input, 'retireDate', DEFAULTS.retireDate),
+      isMiner: typeof isMinerRaw === 'boolean' ? isMinerRaw : isMinerRaw,
+      exemptSmall: typeof exemptRaw === 'boolean' ? exemptRaw : exemptRaw,
+      customDays: rawOrDefault(input, 'customDays', DEFAULTS.customDays),
+      employeeName: rawOrDefault(input, 'employeeName', DEFAULTS.employeeName),
+      companyName: rawOrDefault(input, 'companyName', DEFAULTS.companyName)
+    };
+  }
+
+  function toNum(v) {
+    return typeof v === 'bigint' ? CK.toSafeIntegerOrThrow(v) : v;
+  }
+
+  function evaluateStrict(input = {}, options = {}) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return { ok: false, status: 'invalid', errorField: 'salaryPhp', reason: 'invalid-input', actionsAllowed: false };
+    }
+    const evalDate = (options && Object.prototype.hasOwnProperty.call(options, 'evaluationDate') && options.evaluationDate !== undefined)
+      ? options.evaluationDate
+      : DEFAULT_EVAL_DATE;
+    const now = options?.now instanceof Date ? options.now : new Date();
+    const engInput = toEngineInput(input);
+    const res = engine.evaluate(engInput, { evaluationDate: evalDate, now });
+    if (!res.actionsAllowed) {
+      return {
+        ok: false,
+        status: res.status,
+        errorField: res.errorField,
+        reason: res.reason,
+        actionsAllowed: false,
+        ruleSetId: res.ruleSetId,
+        evaluationDate: res.evaluationDate,
+        reviewNotice: res.reviewNotice,
+        config: engInput,
+        factor: MONTHLY_FACTORS[engInput.factorKey] || MONTHLY_FACTORS['313'],
+        datesValid: res.errorField !== 'hireDate' && res.errorField !== 'retireDate',
+        salaryCentavos: null,
+        dailyCentavos: null,
+        actualYears: null,
+        actualMonths: null,
+        actualDays: null,
+        roundedUpBySixMonths: false,
+        creditedYears: null,
+        optionalAge: engInput.isMiner ? 50 : 60,
+        compulsoryAge: engInput.isMiner ? 60 : 65,
+        meetsTenure: false,
+        meetsAge: false,
+        meetsCompulsoryAge: false,
+        retirementType: 'invalid',
+        coveredEmployer: !engInput.exemptSmall,
+        statutoryEligible: false,
+        birTaxExempt: false,
+        base15Centavos: null,
+        sil5Centavos: null,
+        thirteenth25Centavos: null,
+        referenceTotalCentavos: null,
+        statutoryTotalCentavos: null,
+        hasCustomRate: false,
+        companyTotalCentavos: null,
+        excessOverStatutoryCentavos: null,
+        csv: null
+      };
+    }
+
+    const out = res.snapshot.outputs;
+    const salaryParsed = CK.parseStrictInputNumber(String(engInput.salaryPhp), {
+      digits: 2,
+      decimal: '.',
+      group: ',',
+      allowGrouping: true,
+      signed: false
+    });
+    const salaryCentavos = salaryParsed.status === 'ok' ? toNum(salaryParsed.value) : 0;
+    const cfgOut = {
+      payType: engInput.payType,
+      salaryPhp: salaryCentavos / 100,
+      factorKey: engInput.factorKey,
+      age: Number(engInput.age),
+      tenureMode: engInput.tenureMode,
+      years: engInput.tenureMode === 'dates' ? toNum(out.actualYears) : Number(engInput.years),
+      months: engInput.tenureMode === 'dates' ? toNum(out.actualMonths) : Number(engInput.months),
+      hireDate: engInput.hireDate,
+      retireDate: engInput.retireDate,
+      isMiner: Boolean(engInput.isMiner),
+      exemptSmall: Boolean(engInput.exemptSmall),
+      customDays: Number(engInput.customDays),
+      employeeName: engInput.employeeName,
+      companyName: engInput.companyName
+    };
+
+    return {
+      ok: true,
+      status: 'ok',
+      errorField: null,
+      reason: null,
+      actionsAllowed: true,
+      ruleSetId: res.snapshot.ruleSetId,
+      evaluationDate: res.snapshot.evaluationDate,
+      reviewNotice: res.snapshot.reviewNotice,
+      config: cfgOut,
+      salaryCentavos,
+      dailyCentavos: toNum(out.dailyCentavos),
+      factor: MONTHLY_FACTORS[cfgOut.factorKey],
+      datesValid: true,
+      actualYears: toNum(out.actualYears),
+      actualMonths: toNum(out.actualMonths),
+      actualDays: toNum(out.actualDays),
+      roundedUpBySixMonths: out.roundedUpBySixMonths,
+      creditedYears: toNum(out.creditedYears),
+      optionalAge: toNum(out.optionalAge),
+      compulsoryAge: toNum(out.compulsoryAge),
+      meetsTenure: out.meetsTenure,
+      meetsAge: out.meetsAge,
+      meetsCompulsoryAge: out.meetsCompulsoryAge,
+      retirementType: out.retirementType,
+      coveredEmployer: out.coveredEmployer,
+      statutoryEligible: out.statutoryEligible,
+      birTaxExempt: out.birTaxExempt,
+      base15Centavos: toNum(out.base15Centavos),
+      sil5Centavos: toNum(out.sil5Centavos),
+      thirteenth25Centavos: toNum(out.thirteenth25Centavos),
+      referenceTotalCentavos: toNum(out.referenceTotalCentavos),
+      statutoryTotalCentavos: toNum(out.statutoryTotalCentavos),
+      hasCustomRate: out.hasCustomRate,
+      companyTotalCentavos: toNum(out.companyTotalCentavos),
+      excessOverStatutoryCentavos: toNum(out.excessOverStatutoryCentavos),
+      csv: res.snapshot.csv
+    };
+  }
+
+  function calculateRetirementPay(input = {}, options = {}) {
+    return evaluateStrict(input, options);
+  }
+
+  function formatPhp(centavos) {
+    if (centavos === null || centavos === undefined) return '—';
+    let safeBig;
+    if (typeof centavos === 'bigint') {
+      safeBig = centavos;
+    } else if (Number.isFinite(centavos)) {
+      safeBig = BigInt(Math.round(centavos));
+    } else {
+      return '—';
+    }
+    const neg = safeBig < 0n;
+    const abs = neg ? -safeBig : safeBig;
+    const pesos = abs / 100n;
+    const cents = abs % 100n;
+    const pesoStr = pesos.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return `${neg ? '-' : ''}₱${pesoStr}.${cents.toString().padStart(2, '0')}`;
+  }
+
+  function escapeCsvCell(value) {
+    return CK.formatCsvCell({ kind: 'text', value });
+  }
+
+  function isValidStateV1(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    const keys = Object.keys(DEFAULTS);
+    for (const k of keys) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+    }
+    if (raw.schemaVersion !== undefined && raw.schemaVersion !== 1) return false;
+    return evaluateStrict(raw).ok === true;
+  }
+
+  function transformV1ToV2(v1) {
+    const clean = {
+      payType: v1.payType,
+      salaryPhp: Number(v1.salaryPhp),
+      factorKey: v1.factorKey,
+      age: Number(v1.age),
+      tenureMode: v1.tenureMode,
+      years: Number(v1.years),
+      months: Number(v1.months),
+      hireDate: String(v1.hireDate),
+      retireDate: String(v1.retireDate),
+      isMiner: Boolean(v1.isMiner),
+      exemptSmall: Boolean(v1.exemptSmall),
+      customDays: Number(v1.customDays),
+      employeeName: String(v1.employeeName ?? '').slice(0, 80),
+      companyName: String(v1.companyName ?? '').slice(0, 80)
+    };
+    return {
+      schemaVersion: 2,
+      engineVersion: CK.ENGINE_VERSION,
+      state: clean
+    };
+  }
+
+  function isValidStateV2(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    if (raw.schemaVersion !== 2 || !raw.state || typeof raw.state !== 'object') return false;
+    return isValidStateV1({ ...raw.state, schemaVersion: 1 });
+  }
+
+  function projectV2ToV1(v2) {
+    if (!isValidStateV2(v2)) return { lossless: false, v1State: null };
+    return {
+      lossless: true,
+      v1State: {
+        ...v2.state,
+        schemaVersion: 1
+      }
+    };
+  }
+
+  return Object.freeze({
     LAW_META,
+    STORAGE_KEYS,
     MONTHLY_FACTORS,
     MAX_SALARY_CENTAVOS,
     STATUTORY_DAYS_PER_YEAR,
     MIN_SERVICE_YEARS,
+    DEFAULT_EVAL_DATE,
+    DEFAULTS,
     parseIsoUtcDate,
     isLawReviewDue,
     clampSalaryPhp,
     toCentavos,
     computeServiceDates,
     normalizeConfig,
+    toEngineInput,
+    evaluateStrict,
     calculateRetirementPay,
     formatPhp,
-    escapeCsvCell
-  };
-}
+    escapeCsvCell,
+    isValidStateV1,
+    transformV1ToV2,
+    isValidStateV2,
+    projectV2ToV1
+  });
+});

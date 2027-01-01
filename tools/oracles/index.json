@@ -1,0 +1,730 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ph-retirement-ra7641",
+  "cases": [
+    {
+      "id": "PH-RA7641-SPOT-01-DAILY-1000-10Y",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-RA7641-S1",
+        "docs/LAW-SPEC.md#Case-1"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "10",
+        "months": "0",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "dailyCentavos": "100000",
+        "creditedYears": "10",
+        "statutoryEligible": true,
+        "birTaxExempt": true,
+        "base15Centavos": "15000000",
+        "sil5Centavos": "5000000",
+        "thirteenth25Centavos": "2500000",
+        "statutoryTotalCentavos": "22500000"
+      },
+      "derivation": [
+        "Daily rate = PHP 1,000.00 = 100,000 centavos",
+        "Age 60 >= 60, tenure 10 >= 5 -> eligible; 0 extra months < 6 -> 10 credited years",
+        "15d basic = 15,000,000; 5d SIL = 5,000,000; 2.5d 13th-mo = 2,500,000; total = 22,500,000 centavos (PHP 225,000.00)"
+      ]
+    },
+    {
+      "id": "PH-RA7641-SPOT-02-DAILY-1000-5Y6M",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-RA7641-S1",
+        "docs/LAW-SPEC.md#Case-2"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "5",
+        "months": "6",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "creditedYears": "6",
+        "roundedUpBySixMonths": true,
+        "statutoryEligible": true,
+        "statutoryTotalCentavos": "13500000"
+      },
+      "derivation": [
+        "5 full years >= 5 minimum; 6 extra months >= 6 rounds up to +1 credited year -> 6 credited years",
+        "1,000 * 22.5 * 6 = PHP 135,000.00 (13,500,000 centavos)"
+      ]
+    },
+    {
+      "id": "PH-RA7641-SPOT-03-DAILY-1000-5Y5M",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-RA7641-S1",
+        "docs/LAW-SPEC.md#Case-3"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "5",
+        "months": "5",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "creditedYears": "5",
+        "roundedUpBySixMonths": false,
+        "statutoryEligible": true,
+        "statutoryTotalCentavos": "11250000"
+      },
+      "derivation": [
+        "5 full years >= 5 minimum; 5 extra months < 6 does NOT round up -> 5 credited years",
+        "1,000 * 22.5 * 5 = PHP 112,500.00 (11,250,000 centavos)"
+      ]
+    },
+    {
+      "id": "PH-RA7641-SPOT-04-INELIGIBLE-4Y11M",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "RA7641-S2",
+        "docs/LAW-SPEC.md#Case-4"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "4",
+        "months": "11",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "meetsTenure": false,
+        "statutoryEligible": false,
+        "birTaxExempt": false,
+        "creditedYears": "5",
+        "referenceTotalCentavos": "11250000",
+        "statutoryTotalCentavos": "0"
+      },
+      "derivation": [
+        "Actual full years 4 < 5 minimum service -> statutoryEligible = false, statutoryTotalCentavos = 0",
+        "Reference 22.5-day amount for 5 formula years (4y+1) = PHP 112,500.00 (11,250,000 centavos)"
+      ]
+    },
+    {
+      "id": "PH-RA7641-SPOT-05-COMPULSORY-65-20Y",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-RA7641-S1",
+        "docs/LAW-SPEC.md#Case-5"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1200",
+        "age": "65",
+        "tenureMode": "years",
+        "years": "20",
+        "months": "0",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "retirementType": "compulsory",
+        "creditedYears": "20",
+        "statutoryEligible": true,
+        "statutoryTotalCentavos": "54000000"
+      },
+      "derivation": [
+        "Age 65 >= 65 -> compulsory retirement; 20 credited years",
+        "1,200 * 22.5 * 20 = PHP 540,000.00 (54,000,000 centavos)"
+      ]
+    },
+    {
+      "id": "PH-RA7641-MONTHLY-35K-313-12Y7M",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-313-DIVISOR",
+        "ph-retirement-ra7641/tools/verify.mjs"
+      ],
+      "input": {
+        "payType": "monthly",
+        "salaryPhp": "35000",
+        "factorKey": "313",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "12",
+        "months": "7",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "dailyCentavos": "134185",
+        "creditedYears": "13",
+        "roundedUpBySixMonths": true,
+        "base15Centavos": "26166075",
+        "sil5Centavos": "8722025",
+        "thirteenth25Centavos": "4361013",
+        "statutoryTotalCentavos": "39249113"
+      },
+      "derivation": [
+        "Daily = round_half_up(3,500,000 * 12 / 313) = round_half_up(134,185.3035) = 134,185 centavos",
+        "12y 7m -> 13 credited years",
+        "Total = round_half_up(134,185 * 45 * 13 / 2) = round_half_up(39,249,112.5) = 39,249,113 centavos",
+        "base15 = 134,185 * 15 * 13 = 26,166,075; sil5 = 8,722,025; 13th2.5 = 39,249,113 - 26,166,075 - 8,722,025 = 4,361,013"
+      ]
+    },
+    {
+      "id": "PH-RA7641-MONTHLY-45K-261-15Y",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-261-DIVISOR",
+        "ph-retirement-ra7641/tools/verify.mjs"
+      ],
+      "input": {
+        "payType": "monthly",
+        "salaryPhp": "45000",
+        "factorKey": "261",
+        "age": "65",
+        "tenureMode": "years",
+        "years": "15",
+        "months": "0",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "dailyCentavos": "206897",
+        "creditedYears": "15",
+        "retirementType": "compulsory",
+        "statutoryTotalCentavos": "69827738"
+      },
+      "derivation": [
+        "Daily = round_half_up(4,500,000 * 12 / 261) = round_half_up(206,896.5517) = 206,897 centavos",
+        "Total = round_half_up(206,897 * 45 * 15 / 2) = round_half_up(69,827,737.5) = 69,827,738 centavos"
+      ]
+    },
+    {
+      "id": "PH-RA7641-DAILY-895-8Y6M-HALF-UP",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-RA7641-S1"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "895",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "8",
+        "months": "6",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "dailyCentavos": "89500",
+        "creditedYears": "9",
+        "base15Centavos": "12082500",
+        "sil5Centavos": "4027500",
+        "thirteenth25Centavos": "2013750",
+        "statutoryTotalCentavos": "18123750"
+      },
+      "derivation": [
+        "8y 6m -> 9 credited years; 89,500 * 45 * 9 / 2 = 18,123,750 centavos exact",
+        "12,082,500 + 4,027,500 + 2,013,750 = 18,123,750 centavos"
+      ]
+    },
+    {
+      "id": "PH-RA7641-MINER-50-RA10757",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "RA10757"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "50",
+        "tenureMode": "years",
+        "years": "6",
+        "months": "0",
+        "isMiner": true,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "optionalAge": "50",
+        "compulsoryAge": "60",
+        "retirementType": "optional",
+        "statutoryEligible": true,
+        "statutoryTotalCentavos": "13500000"
+      },
+      "derivation": [
+        "Underground/surface miner under RA 10757 qualifies at age 50 (optional) and 60 (compulsory)",
+        "1,000 * 22.5 * 6 = PHP 135,000.00"
+      ]
+    },
+    {
+      "id": "PH-RA7641-SMALL-EMPLOYER-EXEMPT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "RA7641-S2"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "62",
+        "tenureMode": "years",
+        "years": "10",
+        "months": "0",
+        "isMiner": false,
+        "exemptSmall": true,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "coveredEmployer": false,
+        "statutoryEligible": false,
+        "birTaxExempt": false,
+        "referenceTotalCentavos": "22500000",
+        "statutoryTotalCentavos": "0"
+      },
+      "derivation": [
+        "Retail/service/agricultural establishment with <= 10 regular staff is exempt -> statutoryTotal = 0"
+      ]
+    },
+    {
+      "id": "PH-RA7641-CBA-CUSTOM-30-DAYS",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "DOLE-RA7641-S1"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "years",
+        "years": "10",
+        "months": "0",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "30"
+      },
+      "expected": {
+        "hasCustomRate": true,
+        "referenceTotalCentavos": "22500000",
+        "companyTotalCentavos": "30000000",
+        "excessOverStatutoryCentavos": "7500000"
+      },
+      "derivation": [
+        "Company plan 30 days/yr * 10 yrs * PHP 1,000 = PHP 300,000.00",
+        "Excess over statutory 22.5 days (PHP 225,000.00) = PHP 75,000.00"
+      ]
+    },
+    {
+      "id": "PH-RA7641-DATE-LEAP-ANNIVERSARY-FIXED",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "UTC-CALENDAR-ANNIVERSARY"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "dates",
+        "hireDate": "2000-02-29",
+        "retireDate": "2005-02-28",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "actualYears": "5",
+        "actualMonths": "0",
+        "actualDays": "0",
+        "meetsTenure": true,
+        "creditedYears": "5",
+        "statutoryEligible": true,
+        "statutoryTotalCentavos": "11250000"
+      },
+      "derivation": [
+        "Feb 29, 2000 hire completes 5 full anniversary years on Feb 28, 2005 (feb29Policy: feb28)",
+        "Legacy engine undercounted this as 4y 11m 30d (ineligible PHP 0); calculator-kit date.tenure returns 5y 0m 0d exact (PHP 112,500.00)"
+      ]
+    },
+    {
+      "id": "PH-RA7641-DATE-MONTHEND-ROLL-FIXED",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ph-ra7641-1993-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "UTC-CALENDAR-ANNIVERSARY"
+      ],
+      "input": {
+        "payType": "daily",
+        "salaryPhp": "1000",
+        "age": "60",
+        "tenureMode": "dates",
+        "hireDate": "2020-01-31",
+        "retireDate": "2025-07-31",
+        "isMiner": false,
+        "exemptSmall": false,
+        "customDays": "22.5"
+      },
+      "expected": {
+        "actualYears": "5",
+        "actualMonths": "6",
+        "actualDays": "0",
+        "roundedUpBySixMonths": true,
+        "creditedYears": "6",
+        "statutoryTotalCentavos": "13500000"
+      },
+      "derivation": [
+        "Jan 31, 2020 -> Jul 31, 2025 = 5 full years, 6 full months, 0 days -> 6 credited years",
+        "1,000 * 22.5 * 6 = PHP 135,000.00"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "PH-RA7641-AMOUNT-001: PHP salary up to 100,000,000.00 in centavos, strict grouping and decimal precision",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "10000000000",
+      "grouped": [
+        "35,000.50",
+        3500050
+      ],
+      "extra": [
+        [
+          "35000",
+          3500000
+        ],
+        [
+          "100000000.00",
+          10000000000
+        ],
+        [
+          "100000000.01",
+          null
+        ],
+        [
+          "1,5",
+          null
+        ],
+        [
+          "1.234",
+          null
+        ],
+        [
+          "-1",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "monthsField": {
+        "basis": "PH-RETIREMENT-RA7641-P2-001: Extra months must be integer 0..11; 12 must retract instead of silently clamping to 11",
+        "field": "months",
+        "outputId": "statutoryTotalCentavos",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "6",
+          39249113
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "12",
+            null
+          ],
+          [
+            "24",
+            null
+          ],
+          [
+            "0",
+            36229950
+          ],
+          [
+            "5",
+            36229950
+          ],
+          [
+            "6",
+            39249113
+          ],
+          [
+            "11",
+            39249113
+          ]
+        ]
+      },
+      "ageField": {
+        "basis": "PH-RA7641-FIELD-AGE-001: Age must be integer 18..100",
+        "field": "age",
+        "outputId": "statutoryTotalCentavos",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "60",
+          39249113
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "17",
+            null
+          ],
+          [
+            "101",
+            null
+          ],
+          [
+            "60.5",
+            null
+          ],
+          [
+            "59",
+            0
+          ],
+          [
+            "60",
+            39249113
+          ]
+        ]
+      },
+      "customDaysField": {
+        "basis": "PH-RA7641-FIELD-CUSTOM-001: Company/CBA days per year must be >= 22.5 and <= 365 with up to 2 decimal places",
+        "field": "customDays",
+        "outputId": "companyTotalCentavos",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "22.5",
+          39249113
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "22.49",
+            null
+          ],
+          [
+            "365.01",
+            null
+          ],
+          [
+            "22.555",
+            null
+          ],
+          [
+            "30",
+            52332150
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "fiveYearTenureThreshold": {
+        "basis": "RA7641-5Y-MIN: Requires >= 5 completed years of service",
+        "field": "years",
+        "outputId": "statutoryEligible",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "tenureMode": "years",
+            "years": "4",
+            "months": "11",
+            "age": "60"
+          },
+          false
+        ],
+        "at": [
+          {
+            "tenureMode": "years",
+            "years": "5",
+            "months": "0",
+            "age": "60"
+          },
+          true
+        ],
+        "after": [
+          {
+            "tenureMode": "years",
+            "years": "5",
+            "months": "6",
+            "age": "60"
+          },
+          true
+        ]
+      },
+      "sixMonthRoundingBoundary": {
+        "basis": "RA7641-6M-ROUND: Extra months >= 6 rounds up to +1 credited year",
+        "field": "months",
+        "outputId": "creditedYears",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "tenureMode": "years",
+            "years": "5",
+            "months": "5"
+          },
+          5
+        ],
+        "at": [
+          {
+            "tenureMode": "years",
+            "years": "5",
+            "months": "6"
+          },
+          6
+        ],
+        "after": [
+          {
+            "tenureMode": "years",
+            "years": "5",
+            "months": "7"
+          },
+          6
+        ]
+      },
+      "privateAgeSixtyBoundary": {
+        "basis": "RA7641-AGE-60: Private sector optional retirement begins at age 60",
+        "field": "age",
+        "outputId": "statutoryEligible",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "isMiner": false,
+            "age": "59",
+            "years": "10",
+            "months": "0"
+          },
+          false
+        ],
+        "at": [
+          {
+            "isMiner": false,
+            "age": "60",
+            "years": "10",
+            "months": "0"
+          },
+          true
+        ],
+        "after": [
+          {
+            "isMiner": false,
+            "age": "65",
+            "years": "10",
+            "months": "0"
+          },
+          true
+        ]
+      },
+      "minerAgeFiftyBoundary": {
+        "basis": "RA10757-MINER-AGE-50: Miner optional retirement begins at age 50",
+        "field": "age",
+        "outputId": "statutoryEligible",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "isMiner": true,
+            "age": "49",
+            "years": "10",
+            "months": "0"
+          },
+          false
+        ],
+        "at": [
+          {
+            "isMiner": true,
+            "age": "50",
+            "years": "10",
+            "months": "0"
+          },
+          true
+        ],
+        "after": [
+          {
+            "isMiner": true,
+            "age": "60",
+            "years": "10",
+            "months": "0"
+          },
+          true
+        ]
+      }
+    }
+  }
+}

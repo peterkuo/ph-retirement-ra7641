@@ -1,7 +1,7 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const stateKey = 'ph-retirement-ra7641.state.v1';
+const stateKey = STORAGE_KEYS.stateV1;
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
@@ -64,7 +64,18 @@ const SAMPLES = Object.freeze({
   })
 });
 
+const FIELD_META = Object.freeze({
+  salaryPhp: { inputId: 'salaryInput', msgKey: 'errSalary' },
+  age: { inputId: 'ageInput', msgKey: 'errAge' },
+  years: { inputId: 'yearsInput', msgKey: 'errYears' },
+  months: { inputId: 'monthsInput', msgKey: 'errMonths' },
+  hireDate: { inputId: 'hireDateInput', msgKey: 'errHireDate' },
+  retireDate: { inputId: 'retireDateInput', msgKey: 'errRetireDate' },
+  customDays: { inputId: 'customDaysInput', msgKey: 'errCustomDays' }
+});
+
 let state = loadState();
+let drafts = new Map();
 let activeSample = detectActiveSample(state);
 let undoSnapshot = null;
 let toastTimer = 0;
@@ -143,29 +154,86 @@ function setValueIfUnfocused(id, value, force = false) {
   }
 }
 
+function effectiveInputPayload() {
+  const merged = { ...state };
+  for (const [k, v] of drafts.entries()) {
+    merged[k] = v;
+  }
+  return merged;
+}
+
 function syncControlsFromState(force = false) {
   el('payTypeMonthly').setAttribute('aria-pressed', String(state.payType === 'monthly'));
   el('payTypeDaily').setAttribute('aria-pressed', String(state.payType === 'daily'));
   el('factorRow').hidden = state.payType === 'daily';
-  setValueIfUnfocused('salaryInput', state.salaryPhp, force);
+  if (!drafts.has('salaryPhp')) setValueIfUnfocused('salaryInput', state.salaryPhp, force);
   el('factorSelect').value = state.factorKey;
-  setValueIfUnfocused('ageInput', state.age, force);
+  if (!drafts.has('age')) setValueIfUnfocused('ageInput', state.age, force);
   el('tenureByYears').setAttribute('aria-pressed', String(state.tenureMode === 'years'));
   el('tenureByDates').setAttribute('aria-pressed', String(state.tenureMode === 'dates'));
   el('yearsGroup').hidden = state.tenureMode === 'dates';
   el('datesGroup').hidden = state.tenureMode !== 'dates';
-  setValueIfUnfocused('yearsInput', state.years, force);
-  setValueIfUnfocused('monthsInput', state.months, force);
-  el('hireDateInput').value = state.hireDate;
-  el('retireDateInput').value = state.retireDate;
+  if (!drafts.has('years')) setValueIfUnfocused('yearsInput', state.years, force);
+  if (!drafts.has('months')) setValueIfUnfocused('monthsInput', state.months, force);
+  if (!drafts.has('hireDate')) el('hireDateInput').value = state.hireDate;
+  if (!drafts.has('retireDate')) el('retireDateInput').value = state.retireDate;
   el('isMinerCheck').checked = state.isMiner;
   el('exemptSmallCheck').checked = state.exemptSmall;
-  setValueIfUnfocused('customDaysInput', state.customDays, force);
+  if (!drafts.has('customDays')) setValueIfUnfocused('customDaysInput', state.customDays, force);
   setValueIfUnfocused('employeeNameInput', state.employeeName, force);
   setValueIfUnfocused('companyNameInput', state.companyName, force);
 
   for (const btn of document.querySelectorAll('[data-sample]')) {
-    btn.classList.toggle('is-active', btn.dataset.sample === activeSample);
+    btn.classList.toggle('is-active', drafts.size === 0 && btn.dataset.sample === activeSample);
+  }
+}
+
+function clearFieldErrors() {
+  for (const meta of Object.values(FIELD_META)) {
+    const input = el(meta.inputId);
+    const errId = meta.inputId + 'Error';
+    const existing = el(errId);
+    if (existing) existing.remove();
+    if (input) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-errormessage');
+    }
+  }
+}
+
+function showFieldError(fieldKey, reason) {
+  const t = messages.en;
+  const meta = FIELD_META[fieldKey];
+  if (!meta) return;
+  const input = el(meta.inputId);
+  if (!input) return;
+  const errId = meta.inputId + 'Error';
+  let text = t[meta.msgKey] || t.errGeneric;
+  if (reason === 'end-before-start') text = t.errDateOrder;
+  const existing = el(errId);
+  if (existing) {
+    existing.textContent = text;
+  } else {
+    const note = document.createElement('small');
+    note.id = errId;
+    note.className = 'field-error';
+    note.setAttribute('role', 'alert');
+    note.textContent = text;
+    const anchor = input.closest('.input-box') || input;
+    anchor.insertAdjacentElement('afterend', note);
+  }
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-errormessage', errId);
+
+  // If error is inside collapsed <details id="advancedOptions">, expand it so user sees the alert.
+  const details = input.closest('details');
+  if (details && !details.open) details.open = true;
+}
+
+function setActionButtonsDisabled(disabled) {
+  for (const id of ['copySummaryBtn', 'printSheetBtn', 'downloadCsvBtn']) {
+    const btn = el(id);
+    if (btn) btn.disabled = disabled;
   }
 }
 
@@ -188,31 +256,94 @@ function buildPlainSummary(res) {
   return lines.join('\n');
 }
 
+function renderRetracted(res) {
+  const t = messages.en;
+  clearFieldErrors();
+  const errField = res.errorField;
+  if (res.reason === 'end-before-start') {
+    showFieldError('retireDate', 'end-before-start');
+  } else if (errField === 'hireDate' || errField === 'retireDate') {
+    const hOk = CalculatorKit.parseStrictIsoDate(el('hireDateInput').value).status === 'ok';
+    const rOk = CalculatorKit.parseStrictIsoDate(el('retireDateInput').value).status === 'ok';
+    if (!hOk) showFieldError('hireDate', res.reason);
+    if (!rOk) showFieldError('retireDate', res.reason);
+    if (hOk && rOk) showFieldError(errField, res.reason);
+  } else if (errField) {
+    showFieldError(errField, res.reason);
+  }
+  setActionButtonsDisabled(true);
+
+  const isDateErr = errField === 'hireDate' || errField === 'retireDate' || res.reason === 'end-before-start';
+  const badgeText = isDateErr ? t.badgeInvalidDates : t.badgeInvalidInput;
+  el('tenureSummaryText').textContent = '';
+
+  el('dailyPreview').textContent = '—';
+  const badge = el('eligibilityBadge');
+  badge.className = 'status-badge is-danger';
+  badge.textContent = badgeText;
+
+  const birBadge = el('birBadge');
+  birBadge.className = 'status-badge is-neutral';
+  birBadge.textContent = t.birCheck;
+
+  el('heroLabel').textContent = t.heroLabelInvalid;
+  el('heroOutput').textContent = '—';
+  el('heroOutput').classList.add('is-retracted');
+  el('heroSub').textContent = '';
+  el('referenceNotice').hidden = true;
+
+  el('bdTotalLabel').textContent = 'Statutory Total (22.5 days/yr)';
+  for (const id of ['bd15Val', 'bd5Val', 'bd25Val', 'bdTotalVal']) {
+    el(id).textContent = '—';
+  }
+  el('bdCompanyRow').hidden = true;
+  el('bdExcessRow').hidden = true;
+
+  el('chkAgeItem').className = 'chk-item is-pending';
+  el('chkAgeText').textContent = 'Age requirement pending valid input';
+  el('chkTenureItem').className = 'chk-item is-pending';
+  el('chkTenureText').textContent = 'Service tenure pending valid input';
+  el('chkEmployerItem').className = 'chk-item is-pending';
+  el('chkEmployerText').textContent = 'Employer coverage pending valid input';
+
+  el('msbStatus').textContent = badgeText;
+  el('msbStatus').className = 'msb-status is-warn';
+  el('msbSub').textContent = '';
+  el('msbAmount').textContent = '—';
+
+  el('printEmployee').textContent = state.employeeName.trim() || '—';
+  el('printCompany').textContent = state.companyName.trim() || '—';
+  el('printTenure').textContent = '—';
+  el('printAge').textContent = '—';
+}
+
 function render() {
   const t = messages.en;
-  const res = calculateRetirementPay(state);
+  const res = calculateRetirementPay(effectiveInputPayload());
 
   el('salaryInputLabel').textContent = state.payType === 'daily' ? t.salaryLabelDaily : t.salaryLabelMonthly;
+
+  if (!res.ok) {
+    renderRetracted(res);
+    return;
+  }
+
+  clearFieldErrors();
+  setActionButtonsDisabled(false);
+  el('heroOutput').classList.remove('is-retracted');
   el('dailyPreview').textContent = formatPhp(res.dailyCentavos);
 
-  if (!res.datesValid) {
-    el('tenureSummaryText').textContent = t.badgeInvalidDates;
-  } else {
-    let txt = t.tenureSummary
-      .replace('{years}', res.actualYears)
-      .replace('{months}', res.actualMonths)
-      .replace('{credited}', res.creditedYears);
-    if (res.roundedUpBySixMonths) txt += ' ' + t.tenureRoundedNote;
-    el('tenureSummaryText').textContent = txt;
-  }
+  let txt = t.tenureSummary
+    .replace('{years}', res.actualYears)
+    .replace('{months}', res.actualMonths)
+    .replace('{credited}', res.creditedYears);
+  if (res.roundedUpBySixMonths) txt += ' ' + t.tenureRoundedNote;
+  el('tenureSummaryText').textContent = txt;
 
   const badge = el('eligibilityBadge');
   badge.className = 'status-badge';
   let statusText = '';
-  if (!res.datesValid) {
-    badge.classList.add('is-danger');
-    statusText = t.badgeInvalidDates;
-  } else if (state.exemptSmall) {
+  if (state.exemptSmall) {
     badge.classList.add('is-warn');
     statusText = t.badgeExempt;
   } else if (!res.meetsTenure) {
@@ -255,7 +386,7 @@ function render() {
   el('bdCompanyRow').hidden = !res.hasCustomRate;
   el('bdExcessRow').hidden = !res.hasCustomRate;
   if (res.hasCustomRate) {
-    el('bdCompanyLabel').textContent = t.bdCompanyTotal.replace('{days}', state.customDays).replace('{yrs}', res.creditedYears);
+    el('bdCompanyLabel').textContent = t.bdCompanyTotal.replace('{days}', res.config.customDays).replace('{yrs}', res.creditedYears);
     el('bdCompanyVal').textContent = formatPhp(res.companyTotalCentavos);
     el('bdExcessVal').textContent = formatPhp(res.excessOverStatutoryCentavos);
   }
@@ -277,14 +408,50 @@ function render() {
   el('printEmployee').textContent = state.employeeName.trim() || '—';
   el('printCompany').textContent = state.companyName.trim() || '—';
   el('printTenure').textContent = `${res.actualYears} yr ${res.actualMonths} mo (${res.creditedYears} credited yr)`;
-  el('printAge').textContent = `${state.age} yrs (${state.isMiner ? 'Miner RA 10757' : 'Private Sector'})`;
+  el('printAge').textContent = `${res.config.age} yrs (${state.isMiner ? 'Miner RA 10757' : 'Private Sector'})`;
 }
 
-function updateState(patch) {
+function updateState(patch, options = {}) {
+  if (options.clearDrafts) {
+    drafts.clear();
+  } else {
+    for (const k of Object.keys(patch)) drafts.delete(k);
+  }
   state = normalizeConfig({ ...state, ...patch });
   activeSample = detectActiveSample(state);
   saveState();
-  syncControlsFromState();
+  syncControlsFromState(Boolean(options.force));
+  render();
+}
+
+function handleValidatedFieldInput(key, node) {
+  const raw = node.validity && node.validity.badInput ? '__invalid__' : node.value;
+  const candidate = { ...effectiveInputPayload(), [key]: raw };
+  const res = calculateRetirementPay(candidate);
+  if (res.ok) {
+    drafts.delete(key);
+    if (key === 'hireDate' || key === 'retireDate') {
+      drafts.delete('hireDate');
+      drafts.delete('retireDate');
+    }
+    state = normalizeConfig({ ...state, [key]: res.config[key] });
+    activeSample = detectActiveSample(state);
+    saveState();
+  } else if (res.errorField === key || (res.reason === 'end-before-start' && (key === 'hireDate' || key === 'retireDate'))) {
+    drafts.set(key, raw);
+  } else {
+    // This field itself may be valid while another field still holds an invalid draft.
+    const isoCheck = calculateRetirementPay({ ...state, [key]: raw });
+    if (isoCheck.ok) {
+      drafts.delete(key);
+      state = normalizeConfig({ ...state, [key]: isoCheck.config[key] });
+      activeSample = detectActiveSample(state);
+      saveState();
+    } else {
+      drafts.set(key, raw);
+    }
+  }
+  syncControlsFromState(false);
   render();
 }
 
@@ -294,7 +461,7 @@ function initTranslations() {
   document.documentElement.dir = 'ltr';
   document.title = t.appTitle;
   el('appTitle').textContent = t.appTitle;
-  el('version').textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  el('version').textContent = typeof RELEASE === 'string' ? RELEASE : 'v002';
   for (const id of ['help', 'close']) {
     const node = el(id);
     if (node) node.setAttribute('aria-label', t[id]);
@@ -307,7 +474,7 @@ function initTranslations() {
   if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
   const fb = el('feedback');
   if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v002';
     const params = new URLSearchParams({ app: 'ph-retirement-ra7641', v: ver, lang: 'en' });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
@@ -328,37 +495,41 @@ el('tabInputs').onclick = () => switchMobileTab('inputs');
 el('tabBreakdown').onclick = () => switchMobileTab('breakdown');
 
 el('payTypeMonthly').onclick = () => {
-  const nextSalary = state.payType === 'daily' ? Math.round((state.salaryPhp * MONTHLY_FACTORS[state.factorKey].denominator) / MONTHLY_FACTORS[state.factorKey].numerator) : state.salaryPhp;
-  updateState({ payType: 'monthly', salaryPhp: nextSalary });
+  const nextSalary = state.payType === 'daily'
+    ? Math.round((state.salaryPhp * MONTHLY_FACTORS[state.factorKey].denominator) / MONTHLY_FACTORS[state.factorKey].numerator)
+    : state.salaryPhp;
+  updateState({ payType: 'monthly', salaryPhp: nextSalary }, { force: true });
 };
 el('payTypeDaily').onclick = () => {
   const res = calculateRetirementPay(state);
-  const nextSalary = state.payType === 'monthly' ? Math.round(res.dailyCentavos) / 100 : state.salaryPhp;
-  updateState({ payType: 'daily', salaryPhp: nextSalary });
+  const nextSalary = state.payType === 'monthly' && res.ok ? Math.round(res.dailyCentavos) / 100 : state.salaryPhp;
+  updateState({ payType: 'daily', salaryPhp: nextSalary }, { force: true });
 };
 
-const bindNumericInput = (id, key) => {
+const bindValidatedInput = (id, key) => {
   const node = el(id);
-  node.oninput = () => updateState({ [key]: node.value });
-  node.onblur = () => syncControlsFromState(true);
+  node.oninput = () => handleValidatedFieldInput(key, node);
+  node.onblur = () => {
+    if (!drafts.has(key)) syncControlsFromState(true);
+  };
 };
 
-bindNumericInput('salaryInput', 'salaryPhp');
+bindValidatedInput('salaryInput', 'salaryPhp');
 el('factorSelect').onchange = () => updateState({ factorKey: el('factorSelect').value });
-bindNumericInput('ageInput', 'age');
-el('agePreset60').onclick = () => updateState({ age: 60 });
-el('agePreset65').onclick = () => updateState({ age: 65 });
+bindValidatedInput('ageInput', 'age');
+el('agePreset60').onclick = () => updateState({ age: 60 }, { force: true });
+el('agePreset65').onclick = () => updateState({ age: 65 }, { force: true });
 
 el('tenureByYears').onclick = () => updateState({ tenureMode: 'years' });
 el('tenureByDates').onclick = () => updateState({ tenureMode: 'dates' });
-bindNumericInput('yearsInput', 'years');
-bindNumericInput('monthsInput', 'months');
-el('hireDateInput').onchange = () => updateState({ hireDate: el('hireDateInput').value });
-el('retireDateInput').onchange = () => updateState({ retireDate: el('retireDateInput').value });
+bindValidatedInput('yearsInput', 'years');
+bindValidatedInput('monthsInput', 'months');
+el('hireDateInput').onchange = () => handleValidatedFieldInput('hireDate', el('hireDateInput'));
+el('retireDateInput').onchange = () => handleValidatedFieldInput('retireDate', el('retireDateInput'));
 
 el('isMinerCheck').onchange = () => updateState({ isMiner: el('isMinerCheck').checked });
 el('exemptSmallCheck').onchange = () => updateState({ exemptSmall: el('exemptSmallCheck').checked });
-bindNumericInput('customDaysInput', 'customDays');
+bindValidatedInput('customDaysInput', 'customDays');
 el('employeeNameInput').oninput = () => { state.employeeName = el('employeeNameInput').value; saveState(); render(); };
 el('companyNameInput').oninput = () => { state.companyName = el('companyNameInput').value; saveState(); render(); };
 
@@ -367,14 +538,14 @@ for (const btn of document.querySelectorAll('[data-sample]')) {
     const key = btn.dataset.sample;
     if (!Object.hasOwn(SAMPLES, key)) return;
     undoSnapshot = { ...state };
-    updateState(SAMPLES[key]);
+    updateState(SAMPLES[key], { clearDrafts: true, force: true });
     showToast(messages.en.sampleLoaded, { canUndo: true });
   };
 }
 
 el('resetBtn').onclick = () => {
   undoSnapshot = { ...state };
-  updateState(BLANK_STATE);
+  updateState(BLANK_STATE, { clearDrafts: true, force: true });
   showToast(messages.en.resetDone, { canUndo: true });
 };
 
@@ -383,13 +554,14 @@ if (undoBtn) {
     if (!undoSnapshot) return;
     const prev = undoSnapshot;
     undoSnapshot = null;
-    updateState(prev);
+    updateState(prev, { clearDrafts: true, force: true });
     showToast(messages.en.undone);
   };
 }
 
 el('copySummaryBtn').onclick = async () => {
-  const res = calculateRetirementPay(state);
+  const res = calculateRetirementPay(effectiveInputPayload());
+  if (!res.ok) return;
   const summary = buildPlainSummary(res);
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     try {
@@ -415,29 +587,32 @@ el('copySummaryBtn').onclick = async () => {
 };
 
 el('printSheetBtn').onclick = () => {
+  const res = calculateRetirementPay(effectiveInputPayload());
+  if (!res.ok) return;
   if (typeof window.print === 'function') window.print();
 };
 
 el('downloadCsvBtn').onclick = () => {
-  const res = calculateRetirementPay(state);
+  const res = calculateRetirementPay(effectiveInputPayload());
+  if (!res.ok) return;
   const rows = [
     ['Item', 'Detail', 'Amount (PHP)'],
     ['Legal Basis', 'PH RA 7641 / Labor Code Art. 302', LAW_META.taxYear],
     ['Employee', state.employeeName || 'N/A', ''],
     ['Employer', state.companyName || 'N/A', ''],
-    ['Daily Rate', state.payType === 'monthly' ? `Monthly ${state.salaryPhp} / ${state.factorKey}` : 'Direct Daily', (res.dailyCentavos / 100).toFixed(2)],
+    ['Daily Rate', state.payType === 'monthly' ? `Monthly ${res.config.salaryPhp} / ${state.factorKey}` : 'Direct Daily', { kind: 'validated-number', minor: BigInt(res.dailyCentavos), digits: 2 }],
     ['Service Tenure', `${res.actualYears} yr ${res.actualMonths} mo`, `${res.creditedYears} credited yr`],
-    ['15 days Basic Salary', '15 x Daily x Credited Years', (res.base15Centavos / 100).toFixed(2)],
-    ['5 days SIL', '5 x Daily x Credited Years', (res.sil5Centavos / 100).toFixed(2)],
-    ['2.5 days 13th-Month', '2.5 x Daily x Credited Years', (res.thirteenth25Centavos / 100).toFixed(2)],
-    ['Statutory Retirement Pay', res.statutoryEligible ? 'Eligible' : 'Not Eligible', (res.statutoryTotalCentavos / 100).toFixed(2)],
+    ['15 days Basic Salary', '15 x Daily x Credited Years', { kind: 'validated-number', minor: BigInt(res.base15Centavos), digits: 2 }],
+    ['5 days SIL', '5 x Daily x Credited Years', { kind: 'validated-number', minor: BigInt(res.sil5Centavos), digits: 2 }],
+    ['2.5 days 13th-Month', '2.5 x Daily x Credited Years', { kind: 'validated-number', minor: BigInt(res.thirteenth25Centavos), digits: 2 }],
+    ['Statutory Retirement Pay', res.statutoryEligible ? 'Eligible' : 'Not Eligible', { kind: 'validated-number', minor: BigInt(res.statutoryTotalCentavos), digits: 2 }],
     ...(res.hasCustomRate ? [
-      [`Company / CBA Plan (${res.config.customDays} days/yr)`, `${res.creditedYears} credited yr`, (res.companyTotalCentavos / 100).toFixed(2)],
-      ['Excess over Statutory Minimum', 'Company - Statutory', (res.excessOverStatutoryCentavos / 100).toFixed(2)]
+      [`Company / CBA Plan (${res.config.customDays} days/yr)`, `${res.creditedYears} credited yr`, { kind: 'validated-number', minor: BigInt(res.companyTotalCentavos), digits: 2 }],
+      ['Excess over Statutory Minimum', 'Company - Statutory', { kind: 'validated-number', minor: BigInt(res.excessOverStatutoryCentavos), digits: 2 }]
     ] : []),
     ['BIR Tax Status', res.birTaxExempt ? 'Tax-Exempt (NIRC Sec. 32(B)(6)(a))' : 'Check status', '']
   ];
-  const csv = '\uFEFF' + rows.map(r => r.map(escapeCsvCell).join(',')).join('\r\n');
+  const csv = CalculatorKit.serializeCsvWithBom(rows);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

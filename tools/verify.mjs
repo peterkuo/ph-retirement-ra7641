@@ -42,8 +42,9 @@ test('LAW_META completeness and reviewDue yellow banner logic (R130)', () => {
   assert.match(calc.LAW_META.officialUrl, /^https:\/\//);
 
   assert.equal(calc.isLawReviewDue(new Date('2026-12-27T00:00:00Z')), false);
-  assert.equal(calc.isLawReviewDue(new Date('2027-01-31T00:00:00Z')), false);
-  assert.equal(calc.isLawReviewDue(new Date('2027-02-01T00:00:00Z')), true);
+  assert.equal(calc.isLawReviewDue(new Date('2027-01-15T00:00:00Z')), false);
+  assert.equal(calc.isLawReviewDue(new Date('2027-01-16T00:00:00Z')), true);
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
   assert.match(read('index.html'), /<html\b[^>]*data-region="PH"/);
 });
 
@@ -131,7 +132,7 @@ test('RA 7641 22.5-day formula exact centavos conservation, 6-month rule, Date.U
   assert.equal(rExempt.statutoryEligible, false);
   assert.equal(rExempt.statutoryTotalCentavos, 0);
 
-  // Date.UTC month-end clamping & leap year tenure test
+  // Date.UTC month-end clamping & leap year tenure test (corrected via calculator-kit date.tenure)
   const diff = calc.computeServiceDates('2020-02-29', '2025-08-28');
   assert.equal(diff.valid, true);
   assert.equal(diff.years, 5);
@@ -140,7 +141,77 @@ test('RA 7641 22.5-day formula exact centavos conservation, 6-month rule, Date.U
   assert.equal(diffSix.valid, true);
   assert.equal(diffSix.years, 5);
   assert.equal(diffSix.months, 6);
+  const diffLeap = calc.computeServiceDates('2000-02-29', '2005-02-28');
+  assert.equal(diffLeap.valid, true);
+  assert.equal(diffLeap.years, 5);
+  assert.equal(diffLeap.months, 0);
+  assert.equal(diffLeap.days, 0);
+  const diffMonthEndRoll = calc.computeServiceDates('1999-01-31', '2025-09-30');
+  assert.equal(diffMonthEndRoll.valid, true);
+  assert.equal(diffMonthEndRoll.years, 26);
+  assert.equal(diffMonthEndRoll.months, 8);
+  assert.equal(diffMonthEndRoll.days, 0);
   assert.equal(calc.computeServiceDates('2025-06-01', '2024-06-01').valid, false);
+
+  // PH-RETIREMENT-RA7641-P2-001: invalid extra months retract cleanly instead of silently clamping to 11
+  for (const badMonths of ['12', 12, '24', '-1', '1.5', '']) {
+    const badRes = calc.calculateRetirementPay({
+      payType: 'monthly',
+      salaryPhp: 35000,
+      factorKey: '313',
+      age: 60,
+      tenureMode: 'years',
+      years: 12,
+      months: badMonths
+    });
+    assert.equal(badRes.ok, false, `months=${String(badMonths)} must be rejected`);
+    assert.equal(badRes.errorField, 'months');
+    assert.equal(badRes.statutoryTotalCentavos, null);
+    assert.equal(badRes.actionsAllowed, false);
+  }
+
+  // Invalid date order in dates mode retracts cleanly; hidden bad months ignored in dates mode
+  const badDates = calc.calculateRetirementPay({
+    payType: 'daily',
+    salaryPhp: 1000,
+    age: 60,
+    tenureMode: 'dates',
+    hireDate: '2025-06-01',
+    retireDate: '2024-06-01'
+  });
+  assert.equal(badDates.ok, false);
+  assert.equal(badDates.actionsAllowed, false);
+  assert.equal(badDates.reason, 'end-before-start');
+
+  const datesIgnoresHiddenMonths = calc.calculateRetirementPay({
+    payType: 'daily',
+    salaryPhp: 1000,
+    age: 60,
+    tenureMode: 'dates',
+    months: '12',
+    hireDate: '2020-01-31',
+    retireDate: '2025-07-31'
+  });
+  assert.equal(datesIgnoresHiddenMonths.ok, true);
+  assert.equal(datesIgnoresHiddenMonths.creditedYears, 6);
+
+  // Single-repo R236 self-containment & state v1 <-> v2 lossless round-trip
+  assert.doesNotMatch(read('calc-kit.js'), /webapp-kit/);
+  assert.doesNotMatch(read('calc-descriptor.js'), /webapp-kit/);
+  assert.doesNotMatch(read('calc.js'), /webapp-kit/);
+  const v1Sample = {
+    payType: 'monthly', salaryPhp: 35000, factorKey: '313', age: 60,
+    tenureMode: 'years', years: 12, months: 7,
+    hireDate: '2013-05-01', retireDate: '2025-12-01',
+    isMiner: false, exemptSmall: false, customDays: 22.5,
+    employeeName: '', companyName: '', schemaVersion: 1
+  };
+  assert.equal(calc.isValidStateV1(v1Sample), true);
+  const v2Sample = calc.transformV1ToV2(v1Sample);
+  assert.equal(calc.isValidStateV2(v2Sample), true);
+  const backV1 = calc.projectV2ToV1(v2Sample);
+  assert.equal(backV1.lossless, true);
+  assert.deepEqual(backV1.v1State, v1Sample);
 
   // CSV formula-injection guard (R190)
   assert.equal(calc.escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
@@ -175,7 +246,7 @@ test('one portable file with same version and full license', () => {
   assert.doesNotMatch(staticHtml, /google-site-verification/i);
   assert.doesNotMatch(html, /goatcounter/i);
   assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=ph-retirement-ra7641&amp;v=v001&amp;lang=en"/);
+  assert.ok(html.includes(`id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ph-retirement-ra7641&amp;v=${release}&amp;lang=en"`));
   const indexHtml = read('index.html');
   const fbVerMatch = /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"'<>]*?(?:\?|&amp;|&)v=(v\d{3,})/.exec(indexHtml);
   if (fbVerMatch) assert.equal(fbVerMatch[1], release, 'feedback ?v= must match version.js (R142)');

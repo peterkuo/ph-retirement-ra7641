@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "PH-RA7641-AMOUNT-001: PHP salary up to 100,000,000.00 in centavos, strict grouping and decimal precision",
+      "regional": true
+    },
+    "monthsField": {
+      "kind": "field",
+      "basis": "PH-RETIREMENT-RA7641-P2-001: Extra months must be integer 0..11; 12 must retract instead of silently clamping to 11",
+      "regional": true
+    },
+    "ageField": {
+      "kind": "field",
+      "basis": "PH-RA7641-FIELD-AGE-001: Age must be integer 18..100",
+      "regional": true
+    },
+    "customDaysField": {
+      "kind": "field",
+      "basis": "PH-RA7641-FIELD-CUSTOM-001: Company/CBA days per year must be >= 22.5 and <= 365 with up to 2 decimal places",
+      "regional": true
+    },
+    "fiveYearTenureThreshold": {
+      "kind": "boundary",
+      "basis": "RA7641-5Y-MIN: Requires >= 5 completed years of service",
+      "regional": true
+    },
+    "sixMonthRoundingBoundary": {
+      "kind": "boundary",
+      "basis": "RA7641-6M-ROUND: Extra months >= 6 rounds up to +1 credited year",
+      "regional": true
+    },
+    "privateAgeSixtyBoundary": {
+      "kind": "boundary",
+      "basis": "RA7641-AGE-60: Private sector optional retirement begins at age 60",
+      "regional": true
+    },
+    "minerAgeFiftyBoundary": {
+      "kind": "boundary",
+      "basis": "RA10757-MINER-AGE-50: Miner optional retirement begins at age 50",
+      "regional": true
+    }
+  }
+}
