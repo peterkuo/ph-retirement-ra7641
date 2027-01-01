@@ -1,0 +1,2057 @@
+<!doctype html>
+<html lang="en" data-region="PH">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Philippines RA 7641 (Labor Code Art. 302) statutory retirement pay calculator: 22.5 days per year of service (15 + 5 SIL + 2.5 13th-month), age 60/65 &amp; 5-year tenure check, BIR tax exemption, and A4 sheet print. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PH RA 7641 Retirement Pay">
+  <meta property="og:description" content="Calculate Philippines statutory retirement pay under RA 7641 (22.5 days/year) with 6-month rounding, BIR tax check, and A4 print sheet offline.">
+  <title>PH RA 7641 Retirement Pay</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #ebe8dd;
+  --ink: #243028;
+  --muted: #58655b;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #8a5410;
+  --warn-bg: #fbf2e1;
+  --danger: #8f2d2d;
+  --danger-bg: #faeaea;
+  --line: #dad8cd;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 16px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(8px, 1.4svh, 14px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 8px; }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 6px; }
+}
+
+* { box-sizing: border-box; }
+#update[hidden] { display: none }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 70rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-badge {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  user-select: text;
+  white-space: nowrap;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.93); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.law-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #e7d1aa;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.inline-ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mobile-summary-bar {
+  display: none;
+}
+
+.mobile-tabs {
+  display: none;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.left-col, .right-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+}
+
+@media (min-width: 860px) {
+  .right-col {
+    position: sticky;
+    top: 10px;
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 9px 13px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+}
+
+.preset-card { padding: 7px 11px; }
+
+.preset-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.chip-btn {
+  min-height: 44px;
+  padding: 5px 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.chip-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+.sec-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.seg-btn {
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.input-box {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+  min-height: 44px;
+}
+
+.input-box:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid #2f574633;
+}
+
+.prefix, .suffix {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.input-box input {
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+input[type="number"],
+input[type="date"],
+input[type="text"],
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-box input {
+  border: 0;
+  background: transparent;
+  min-height: 42px;
+  padding: 6px 0;
+}
+
+.age-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.daily-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  background: var(--accent-soft);
+  border-radius: 9px;
+  font-size: 0.86rem;
+}
+
+.daily-pill strong {
+  color: var(--accent);
+  font-size: 0.96rem;
+}
+
+.tenure-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.form-sec summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  list-style: none;
+}
+.form-sec summary::-webkit-details-marker { display: none; }
+.form-sec summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 7px;
+  transition: transform 0.15s ease;
+  color: var(--muted);
+}
+.form-sec[open] summary::before { transform: rotate(90deg); }
+
+.adv-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.hero-card { gap: 7px; }
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status-badge {
+  font-size: 0.77rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.status-badge.is-ok { background: var(--accent-soft); color: var(--accent); border-color: #c7d9ce; }
+.status-badge.is-warn { background: var(--warn-bg); color: var(--warn); border-color: #e6d0a7; }
+.status-badge.is-danger { background: var(--danger-bg); color: var(--danger); border-color: #e5c0c0; }
+.status-badge.is-neutral { background: var(--surface-alt); color: var(--muted); border-color: var(--line); }
+
+.hero-output {
+  font-size: clamp(1.75rem, 3.2vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: var(--ink);
+}
+
+.hero-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.ref-notice {
+  margin: 2px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.82rem;
+}
+
+.bd-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.bd-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 0.88rem;
+}
+
+.bd-row:last-child { border-bottom: 0; }
+.bd-row.bd-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.check-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.chk-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.83rem;
+}
+.chk-item.is-pass { color: var(--accent); }
+.chk-item.is-fail { color: var(--warn); font-weight: 600; }
+
+.chk-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.btn-primary, .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.num { font-variant-numeric: tabular-nums; }
+.print-only { display: none; }
+
+@media (max-width: 859px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mobile-summary-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 8px 12px;
+  }
+  .msb-left {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .msb-status {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .msb-status.is-warn { color: var(--warn); }
+  .msb-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .msb-amount {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .mobile-summary-bar.is-hidden-tab {
+    display: none;
+  }
+  .preset-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .preset-chips {
+    display: contents;
+  }
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    background: var(--surface-alt);
+    padding: 4px;
+    border-radius: 11px;
+  }
+  .mobile-tabs button {
+    background: transparent;
+    font-size: 0.88rem;
+    font-weight: 600;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+  .mobile-tabs button[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 2px #00000014;
+  }
+  .mobile-panel:not(.is-active) {
+    display: none;
+  }
+  .age-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .age-row .input-box {
+    grid-column: 1 / -1;
+  }
+  .action-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+dialog {
+  width: min(92vw, 32rem);
+  max-height: 85dvh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--surface);
+  color: var(--ink);
+}
+dialog::backdrop { background: #1e272166; }
+
+dialog form[method="dialog"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 { margin: 0; font-size: 1.1rem; }
+dialog h3 { margin: 14px 0 6px; font-size: 0.94rem; }
+dialog p { margin: 6px 0; font-size: 0.88rem; color: var(--muted); }
+
+#share, #update, #offline {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  margin: 6px 0;
+}
+#share { background: var(--accent); color: #fff; }
+#close { width: 44px; height: 44px; padding: 0; font-size: 1.3rem; }
+
+#versions {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+#versions summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.current-version { margin-top: 6px; font-size: 0.85rem; }
+#pastVersions { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+
+dialog footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 8px;
+  font-size: 0.86rem;
+}
+.footer-links a { color: var(--accent); }
+
+#toast {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 15px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.88rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+#toast:not(:popover-open) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+#undoBtn[hidden] { display: none; }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  background: #ffffff26;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body {
+    padding: 0;
+    background: #fff;
+    color: #000;
+    display: block;
+  }
+  main { width: 100%; display: block; }
+  .topbar, .law-banner, .mobile-summary-bar, .mobile-tabs, #panelInputs, .action-row, dialog, #toast {
+    display: none !important;
+  }
+  .workspace { display: block; }
+  #panelBreakdown, .mobile-panel {
+    display: block !important;
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .card {
+    border: 1px solid #999;
+    background: #fff;
+    margin-bottom: 10px;
+    break-inside: avoid;
+  }
+  .print-only { display: block !important; }
+  .print-header {
+    border-bottom: 2px solid #222;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .print-title-block strong { display: block; font-size: 1.15rem; }
+  .print-title-block span { font-size: 0.85rem; color: #444; }
+  .print-meta {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    font-size: 0.86rem;
+  }
+  .print-signatures {
+    margin-top: 22px;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    break-inside: avoid;
+  }
+  .sig-box { font-size: 0.82rem; color: #333; }
+  .sig-line { border-bottom: 1px solid #333; height: 28px; margin-bottom: 5px; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">PH RA 7641 Retirement Pay</strong>
+          <span class="region-badge" data-text="regionBadge">PH</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Legal Basis" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="17.5" r="0.8"/></svg>
+      <span data-text="lawReviewBanner">Statutory parameters (2025–2026) are due for annual review. Calculations remain available — please verify against the latest DOLE/BIR issuances.</span>
+    </div>
+
+    <div id="mobileSummaryBar" class="mobile-summary-bar" aria-live="polite">
+      <div class="msb-left">
+        <span id="msbStatus" class="msb-status">Eligible · Optional</span>
+        <span id="msbSub" class="msb-sub num">13 yrs × 22.5 days</span>
+      </div>
+      <strong id="msbAmount" class="msb-amount num" dir="ltr">₱0.00</strong>
+    </div>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Calculator views">
+      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInputs" class="left-col mobile-panel is-active" aria-labelledby="tabInputs">
+        <div class="card preset-card">
+          <div class="preset-bar">
+            <div class="preset-chips" role="group" aria-label="Load sample scenario">
+              <button type="button" class="chip-btn" data-sample="opt60" data-text="sampleOpt1">60y · ₱35k · 12y7m</button>
+              <button type="button" class="chip-btn" data-sample="comp65" data-text="sampleComp">65y · ₱45k · 15y</button>
+              <button type="button" class="chip-btn" data-sample="daily" data-text="sampleDaily">₱895/d · 8y6m</button>
+            </div>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <h2 class="sec-title" data-text="salarySection">1. Latest Salary &amp; Daily Rate</h2>
+          <div class="seg-row" role="group" aria-label="Salary basis">
+            <button id="payTypeMonthly" type="button" class="seg-btn" aria-pressed="true" data-text="payTypeMonthly">Monthly Salary</button>
+            <button id="payTypeDaily" type="button" class="seg-btn" aria-pressed="false" data-text="payTypeDaily">Daily Rate</button>
+          </div>
+
+          <div class="field">
+            <label id="salaryInputLabel" for="salaryInput" class="label" data-text="salaryLabelMonthly">Latest Monthly Basic Salary (PHP)</label>
+            <div class="input-box">
+              <span class="prefix" aria-hidden="true">₱</span>
+              <input id="salaryInput" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="100" value="35000" dir="ltr">
+            </div>
+          </div>
+
+          <div id="factorRow" class="field">
+            <label for="factorSelect" class="label" data-text="factorLabel">DOLE Monthly-to-Daily Divisor</label>
+            <select id="factorSelect">
+              <option value="313">313/12 (26.08 days/mo · 6-day week)</option>
+              <option value="261">261/12 (21.75 days/mo · 5-day week)</option>
+              <option value="365">365/12 (30.42 days/mo · calendar)</option>
+              <option value="30">30.00 days/mo (fixed 30-day)</option>
+            </select>
+          </div>
+
+          <div class="daily-pill">
+            <span data-text="dailyPreviewLabel">Computed Daily Rate</span>
+            <strong id="dailyPreview" class="num" dir="ltr">₱0.00</strong>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <h2 class="sec-title" data-text="tenureSection">2. Age &amp; Service Tenure</h2>
+
+          <div class="field">
+            <label for="ageInput" class="label" data-text="ageLabel">Employee Age at Retirement</label>
+            <div class="age-row">
+              <div class="input-box">
+                <input id="ageInput" type="number" size="1" inputmode="numeric" min="18" max="100" step="1" value="60" dir="ltr">
+                <span class="suffix">yrs</span>
+              </div>
+              <button id="agePreset60" type="button" class="chip-btn" data-text="agePreset60">60 (Optional)</button>
+              <button id="agePreset65" type="button" class="chip-btn" data-text="agePreset65">65 (Compulsory)</button>
+            </div>
+          </div>
+
+          <div class="seg-row" role="group" aria-label="Tenure input mode">
+            <button id="tenureByYears" type="button" class="seg-btn" aria-pressed="true" data-text="tenureByYears">Years &amp; Months</button>
+            <button id="tenureByDates" type="button" class="seg-btn" aria-pressed="false" data-text="tenureByDates">Hire &amp; Exit Dates</button>
+          </div>
+
+          <div id="yearsGroup" class="grid-2">
+            <div class="field">
+              <label for="yearsInput" class="label" data-text="yearsLabel">Completed Years</label>
+              <input id="yearsInput" type="number" size="1" inputmode="numeric" min="0" max="70" step="1" value="12" dir="ltr">
+            </div>
+            <div class="field">
+              <label for="monthsInput" class="label" data-text="monthsLabel">Extra Months (0–11)</label>
+              <input id="monthsInput" type="number" size="1" inputmode="numeric" min="0" max="11" step="1" value="7" dir="ltr">
+            </div>
+          </div>
+
+          <div id="datesGroup" class="grid-2" hidden>
+            <div class="field">
+              <label for="hireDateInput" class="label" data-text="hireDateLabel">Date Hired</label>
+              <input id="hireDateInput" type="date" size="1" value="2013-05-01" dir="ltr">
+            </div>
+            <div class="field">
+              <label for="retireDateInput" class="label" data-text="retireDateLabel">Retirement Date</label>
+              <input id="retireDateInput" type="date" size="1" value="2025-12-01" dir="ltr">
+            </div>
+          </div>
+
+          <p id="tenureSummaryText" class="tenure-note num"></p>
+        </div>
+
+        <details id="advancedOptions" class="card form-sec">
+          <summary data-text="exceptionsSection">Exceptions, Company Plan &amp; Print Labels</summary>
+          <div class="adv-body">
+            <label class="check-row">
+              <input id="isMinerCheck" type="checkbox">
+              <span data-text="isMinerLabel">Underground / surface miner (RA 10757: age 50 optional / 60 compulsory)</span>
+            </label>
+            <label class="check-row">
+              <input id="exemptSmallCheck" type="checkbox">
+              <span data-text="exemptSmallLabel">Small retail, service, or agricultural employer (≤ 10 regular staff — statutory exemption)</span>
+            </label>
+            <div class="field">
+              <label for="customDaysInput" class="label" data-text="customDaysLabel">Company / CBA rate (days/yr, statutory min = 22.5)</label>
+              <input id="customDaysInput" type="number" size="1" inputmode="decimal" min="22.5" max="365" step="0.5" value="22.5" dir="ltr">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="employeeNameInput" class="label" data-text="employeeNameLabel">Employee Name (optional, for A4 print only)</label>
+                <input id="employeeNameInput" type="text" size="1" autocomplete="off" placeholder="Optional">
+              </div>
+              <div class="field">
+                <label for="companyNameInput" class="label" data-text="companyNameLabel">Employer / Company Name (optional, for A4 print only)</label>
+                <input id="companyNameInput" type="text" size="1" autocomplete="off" placeholder="Optional">
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section id="panelBreakdown" class="right-col mobile-panel" aria-labelledby="tabBreakdown">
+        <div class="print-header print-only">
+          <div class="print-title-block">
+            <strong>STATUTORY RETIREMENT PAY COMPUTATION SHEET</strong>
+            <span>Republic Act No. 7641 (Art. 302, Labor Code of the Philippines)</span>
+          </div>
+          <div class="print-meta">
+            <div><span>Employee:</span> <strong id="printEmployee">—</strong></div>
+            <div><span>Employer:</span> <strong id="printCompany">—</strong></div>
+            <div><span>Tenure:</span> <strong id="printTenure" class="num">—</strong></div>
+            <div><span>Age:</span> <strong id="printAge" class="num">—</strong></div>
+          </div>
+        </div>
+
+        <div class="card hero-card" aria-live="polite">
+          <div class="badge-row">
+            <span id="eligibilityBadge" class="status-badge is-ok">Eligible · Optional (60+)</span>
+            <span id="birBadge" class="status-badge is-neutral">BIR Tax-Exempt (NIRC Sec. 32(B)(6)(a))</span>
+          </div>
+          <span id="heroLabel" class="label" data-text="heroLabelEligible">Statutory Minimum Retirement Pay</span>
+          <output id="heroOutput" class="hero-output num" dir="ltr">₱0.00</output>
+          <p id="heroSub" class="hero-sub num" dir="ltr"></p>
+          <p id="referenceNotice" class="ref-notice num" hidden></p>
+        </div>
+
+        <div class="card bd-card">
+          <h2 class="sec-title" data-text="bdHeading">22.5-Day Statutory Formula Breakdown</h2>
+          <div class="bd-list">
+            <div class="bd-row">
+              <span data-text="bd15">15 days Basic Salary</span>
+              <strong id="bd15Val" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div class="bd-row">
+              <span data-text="bd5">5 days Service Incentive Leave (SIL)</span>
+              <strong id="bd5Val" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div class="bd-row">
+              <span data-text="bd25">2.5 days 1/12 of 13th-Month Pay</span>
+              <strong id="bd25Val" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div class="bd-row bd-total">
+              <span id="bdTotalLabel">Statutory Total (22.5 days × 13 yr)</span>
+              <strong id="bdTotalVal" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div id="bdCompanyRow" class="bd-row" hidden>
+              <span id="bdCompanyLabel">Company / CBA Plan</span>
+              <strong id="bdCompanyVal" class="num" dir="ltr">₱0.00</strong>
+            </div>
+            <div id="bdExcessRow" class="bd-row" hidden>
+              <span data-text="bdExcess">Excess over Statutory Minimum</span>
+              <strong id="bdExcessVal" class="num" dir="ltr">₱0.00</strong>
+            </div>
+          </div>
+
+          <ul class="check-list" aria-label="Eligibility checklist">
+            <li id="chkAgeItem" class="chk-item is-pass">
+              <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span id="chkAgeText">Age ≥ 60 yrs met</span>
+            </li>
+            <li id="chkTenureItem" class="chk-item is-pass">
+              <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span id="chkTenureText">Service ≥ 5 yrs met</span>
+            </li>
+            <li id="chkEmployerItem" class="chk-item is-pass">
+              <svg class="chk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span id="chkEmployerText">Covered private employer</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="action-row">
+          <button id="copySummaryBtn" type="button" class="btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy Summary</span>
+          </button>
+          <button id="printSheetBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span data-text="printSheet">Print A4 Sheet</span>
+          </button>
+          <button id="downloadCsvBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+            <span data-text="downloadCsv">Export CSV</span>
+          </button>
+        </div>
+
+        <div class="print-signatures print-only">
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            <span>Prepared by / HR Representative</span>
+          </div>
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            <span>Conformed by / Retiring Employee</span>
+          </div>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort">Local estimate only · Not official legal, DOLE, or BIR tax advice · Based on PH Labor Code Art. 302 (RA 7641) &amp; NIRC Sec. 32(B)(6)(a) (2025–2026).</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Legal Basis</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Philippines RA 7641 Statutory Formula</h3>
+      <p data-text="rulesFormulaNote"></p>
+      <p data-text="rulesExceptionNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ph-retirement-ra7641&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Philippines-specific app (Beta single-language English UI per R127).
+// All unsupported browser language tags fall back to English ('en').
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "PH RA 7641 Retirement Pay",
+    "regionBadge": "PH",
+    "help": "Help & Legal Basis",
+    "close": "Close",
+    "tabInputs": "Calculator",
+    "tabBreakdown": "Breakdown & Print",
+    "lawReviewBanner": "Statutory parameters (2025–2026) are due for annual review. Calculations remain available — please verify against the latest DOLE/BIR issuances.",
+    "loadSampleLabel": "Sample scenarios:",
+    "sampleOpt1": "60y · ₱35k · 12y7m",
+    "sampleComp": "65y · ₱45k · 15y",
+    "sampleDaily": "₱895/d · 8y6m",
+    "resetBtn": "Reset",
+    "salarySection": "1. Latest Salary & Daily Rate",
+    "payTypeMonthly": "Monthly Salary",
+    "payTypeDaily": "Daily Rate",
+    "salaryLabelMonthly": "Latest Monthly Basic Salary (PHP)",
+    "salaryLabelDaily": "Latest Daily Basic Rate (PHP)",
+    "factorLabel": "DOLE Monthly-to-Daily Divisor",
+    "dailyPreviewLabel": "Computed Daily Rate",
+    "tenureSection": "2. Age & Service Tenure",
+    "ageLabel": "Employee Age at Retirement",
+    "agePreset60": "60 (Optional)",
+    "agePreset65": "65 (Compulsory)",
+    "tenureByYears": "Years & Months",
+    "tenureByDates": "Hire & Exit Dates",
+    "yearsLabel": "Completed Years",
+    "monthsLabel": "Extra Months (0–11)",
+    "hireDateLabel": "Date Hired",
+    "retireDateLabel": "Retirement Date",
+    "tenureSummary": "Service tenure: {years} yr {months} mo → {credited} credited yr",
+    "tenureRoundedNote": "(+1 yr from ≥ 6-month rule)",
+    "exceptionsSection": "Exceptions, Company Plan & Print Labels",
+    "isMinerLabel": "Underground / surface miner (RA 10757: age 50 optional / 60 compulsory)",
+    "exemptSmallLabel": "Small retail, service, or agricultural employer (≤ 10 regular staff — statutory exemption)",
+    "customDaysLabel": "Company / CBA rate (days/yr, statutory min = 22.5)",
+    "employeeNameLabel": "Employee Name (optional, for A4 print only)",
+    "companyNameLabel": "Employer / Company Name (optional, for A4 print only)",
+    "heroLabelEligible": "Statutory Minimum Retirement Pay",
+    "heroLabelIneligible": "Statutory Minimum Pay (Not Eligible)",
+    "heroLabelReference": "Reference 22.5-Day Formula Amount",
+    "badgeEligibleOpt": "Eligible · Optional (60+)",
+    "badgeEligibleComp": "Eligible · Compulsory (65+)",
+    "badgeEligibleMinerOpt": "Eligible · Miner Optional (50+)",
+    "badgeEligibleMinerComp": "Eligible · Miner Compulsory (60+)",
+    "badgeExempt": "Exempt Employer (≤10 Staff)",
+    "badgeUnderage": "Below Minimum Age",
+    "badgeShortTenure": "Tenure < 5 Years",
+    "badgeInvalidDates": "Check Hire/Exit Dates",
+    "birExempt": "BIR Tax-Exempt (NIRC Sec. 32(B)(6)(a))",
+    "birCheck": "Verify BIR Tax Status",
+    "bdHeading": "22.5-Day Statutory Formula Breakdown",
+    "bd15": "15 days Basic Salary",
+    "bd5": "5 days Service Incentive Leave (SIL)",
+    "bd25": "2.5 days 1/12 of 13th-Month Pay",
+    "bdStatutoryTotal": "Statutory Total (22.5 days × {yrs} yr)",
+    "bdCompanyTotal": "Company / CBA Plan ({days} days × {yrs} yr)",
+    "bdExcess": "Excess over Statutory Minimum",
+    "chkAgePass": "Age ≥ {min} yrs met",
+    "chkAgeFail": "Requires age ≥ {min} yrs",
+    "chkTenurePass": "Service ≥ 5 yrs met",
+    "chkTenureFail": "Requires ≥ 5 yrs actual service",
+    "chkEmployerPass": "Covered private employer",
+    "chkEmployerExempt": "Exempt ≤10-staff retail/service/agri",
+    "copySummary": "Copy Summary",
+    "printSheet": "Print A4 Sheet",
+    "downloadCsv": "Export CSV",
+    "copied": "Retirement summary copied.",
+    "copyFallback": "Copy failed. Please select text manually.",
+    "csvExported": "CSV computation exported.",
+    "sampleLoaded": "Sample scenario loaded.",
+    "resetDone": "Reset to blank defaults.",
+    "undone": "Previous values restored.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only · Not official legal, DOLE, or BIR tax advice · Based on PH Labor Code Art. 302 (RA 7641) & NIRC Sec. 32(B)(6)(a) (2025–2026).",
+    "rulesHeading": "Philippines RA 7641 Statutory Formula",
+    "rulesFormulaNote": "Under Republic Act No. 7641 (Art. 302, Labor Code of the Philippines), eligible private-sector employees aged 60–64 (optional) or 65 (compulsory) with at least 5 years of service receive a minimum of 1/2 month salary per year of service — defined by law and DOLE as 22.5 days/year: 15 days latest salary + 5 days Service Incentive Leave (SIL) + 2.5 days (1/12 of 13th-month pay). A fraction of at least 6 months counts as 1 full year once the 5-year minimum tenure is met.",
+    "rulesExceptionNote": "Exemptions & Tax: Retail, service, and agricultural establishments regularly employing not more than 10 employees are exempt. Underground/surface mining workers qualify at 50 (optional) / 60 (compulsory) under RA 10757. Statutory RA 7641 retirement pay is tax-exempt under NIRC Sec. 32(B)(6)(a).",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built strictly for Philippines (PH) RA 7641 statutory retirement pay estimation. All inputs stay 100% locally on your device. Results are estimates for reference only and do not constitute official legal, DOLE, or BIR tax advice.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage() {
+  return 'en';
+}
+
+function detectLanguage() {
+  return 'en';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+// Philippines Republic Act No. 7641 (Retirement Pay Law / Labor Code Art. 302)
+// Pure calculation engine using integer centavos (1 PHP = 100 centavos) and Date.UTC()
+// to guarantee zero rounding drift and immunity to daylight-saving-time shifts.
+
+const LAW_META = Object.freeze({
+  region: 'PH',
+  taxYear: '2025-2026',
+  effectiveFrom: '1993-01-07',
+  reviewDue: '2027-01-31',
+  authority: 'Department of Labor and Employment (DOLE) / Bureau of Internal Revenue (BIR)',
+  officialUrl: 'https://bwc.dole.gov.ph/'
+});
+
+const MONTHLY_FACTORS = Object.freeze({
+  '313': Object.freeze({ id: '313', numerator: 12, denominator: 313, daysPerMonth: 313 / 12, label: '313/12 (26.08 days/mo · 6-day week)' }),
+  '261': Object.freeze({ id: '261', numerator: 12, denominator: 261, daysPerMonth: 261 / 12, label: '261/12 (21.75 days/mo · 5-day week)' }),
+  '365': Object.freeze({ id: '365', numerator: 12, denominator: 365, daysPerMonth: 365 / 12, label: '365/12 (30.42 days/mo · calendar)' }),
+  '30': Object.freeze({ id: '30', numerator: 1, denominator: 30, daysPerMonth: 30, label: '30.00 days/mo (fixed 30-day)' })
+});
+
+const MAX_SALARY_CENTAVOS = 100_000_000_00; // PHP 100,000,000.00
+const STATUTORY_DAYS_PER_YEAR = 22.5;
+const MIN_SERVICE_YEARS = 5;
+
+function parseIsoUtcDate(isoStr) {
+  if (typeof isoStr !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoStr.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const ts = Date.UTC(y, mo - 1, d);
+  const dt = new Date(ts);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return { year: y, month: mo, day: d, ts };
+}
+
+function daysInUtcMonth(year, month1Based) {
+  return new Date(Date.UTC(year, month1Based, 0)).getUTCDate();
+}
+
+function isLawReviewDue(referenceDate = new Date()) {
+  const due = parseIsoUtcDate(LAW_META.reviewDue);
+  if (!due) return false;
+  const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
+  if (Number.isNaN(ref.getTime())) return false;
+  const todayUtc = Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), ref.getUTCDate());
+  return todayUtc > due.ts;
+}
+
+function clampSalaryPhp(val, fallback = 35000) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  const centavos = Math.round(n * 100);
+  return Math.min(MAX_SALARY_CENTAVOS, Math.max(0, centavos)) / 100;
+}
+
+function toCentavos(phpAmount, fallback = 0) {
+  const n = Number(phpAmount);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_SALARY_CENTAVOS, Math.max(0, Math.round(n * 100)));
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Math.trunc(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function clampCustomDays(val, fallback = STATUTORY_DAYS_PER_YEAR) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(365, Math.max(STATUTORY_DAYS_PER_YEAR, Math.round(n * 100) / 100));
+}
+
+function computeServiceDates(hireIso, retireIso) {
+  const start = parseIsoUtcDate(hireIso);
+  const end = parseIsoUtcDate(retireIso);
+  if (!start || !end) return { valid: false, years: 0, months: 0, days: 0, totalDays: 0 };
+  if (end.ts < start.ts) return { valid: false, years: 0, months: 0, days: 0, totalDays: 0 };
+
+  let years = end.year - start.year;
+  let months = end.month - start.month;
+  let days = end.day - start.day;
+
+  if (days < 0) {
+    months -= 1;
+    const prevMonthYear = end.month === 1 ? end.year - 1 : end.year;
+    const prevMonth = end.month === 1 ? 12 : end.month - 1;
+    const clampedStartDay = Math.min(start.day, daysInUtcMonth(prevMonthYear, prevMonth));
+    days = daysInUtcMonth(prevMonthYear, prevMonth) - clampedStartDay + end.day;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  const totalDays = Math.round((end.ts - start.ts) / 86_400_000);
+  return { valid: true, years, months, days, totalDays };
+}
+
+function normalizeConfig(input = {}) {
+  const payType = input.payType === 'daily' ? 'daily' : 'monthly';
+  const defaultPhp = payType === 'daily' ? 1342 : 35000;
+  const salaryPhp = clampSalaryPhp(input.salaryPhp, defaultPhp);
+  const factorKey = Object.hasOwn(MONTHLY_FACTORS, input.factorKey) ? input.factorKey : '313';
+  const age = clampInt(input.age, 18, 100, 60);
+  const tenureMode = input.tenureMode === 'dates' ? 'dates' : 'years';
+  const years = clampInt(input.years, 0, 70, 12);
+  const months = clampInt(input.months, 0, 11, 7);
+  const hireDate = parseIsoUtcDate(input.hireDate) ? input.hireDate : '2013-05-01';
+  const retireDate = parseIsoUtcDate(input.retireDate) ? input.retireDate : '2025-12-01';
+  const isMiner = Boolean(input.isMiner);
+  const exemptSmall = Boolean(input.exemptSmall);
+  const customDays = clampCustomDays(input.customDays, STATUTORY_DAYS_PER_YEAR);
+  const employeeName = typeof input.employeeName === 'string' ? input.employeeName.slice(0, 80) : '';
+  const companyName = typeof input.companyName === 'string' ? input.companyName.slice(0, 80) : '';
+
+  return {
+    payType,
+    salaryPhp,
+    factorKey,
+    age,
+    tenureMode,
+    years,
+    months,
+    hireDate,
+    retireDate,
+    isMiner,
+    exemptSmall,
+    customDays,
+    employeeName,
+    companyName
+  };
+}
+
+function calculateRetirementPay(input = {}) {
+  const cfg = normalizeConfig(input);
+  const salaryCentavos = toCentavos(cfg.salaryPhp, 0);
+  const factor = MONTHLY_FACTORS[cfg.factorKey];
+
+  let dailyCentavos = salaryCentavos;
+  if (cfg.payType === 'monthly') {
+    dailyCentavos = Math.round((salaryCentavos * factor.numerator) / factor.denominator);
+  }
+
+  let actualYears = cfg.years;
+  let actualMonths = cfg.months;
+  let actualDays = 0;
+  let datesValid = true;
+
+  if (cfg.tenureMode === 'dates') {
+    const diff = computeServiceDates(cfg.hireDate, cfg.retireDate);
+    datesValid = diff.valid;
+    actualYears = diff.years;
+    actualMonths = diff.months;
+    actualDays = diff.days;
+  }
+
+  const meetsTenure = datesValid && actualYears >= MIN_SERVICE_YEARS;
+  const roundedUpBySixMonths = actualMonths >= 6;
+  const creditedYears = datesValid ? actualYears + (roundedUpBySixMonths ? 1 : 0) : 0;
+
+  const optionalAge = cfg.isMiner ? 50 : 60;
+  const compulsoryAge = cfg.isMiner ? 60 : 65;
+  const meetsOptionalAge = cfg.age >= optionalAge;
+  const meetsCompulsoryAge = cfg.age >= compulsoryAge;
+  const meetsAge = meetsOptionalAge;
+  const retirementType = meetsCompulsoryAge ? 'compulsory' : meetsOptionalAge ? 'optional' : 'underage';
+
+  const coveredEmployer = !cfg.exemptSmall;
+  const statutoryEligible = datesValid && coveredEmployer && meetsTenure && meetsAge;
+  const birTaxExempt = statutoryEligible;
+
+  // Exact integer centavos breakdown (15 + 5 + 2.5 = 22.5 days/credited year)
+  // Conservation invariant: base15 + sil5 + thirteenth25 === referenceTotalCentavos
+  const referenceTotalCentavos = Math.round((dailyCentavos * 45 * creditedYears) / 2);
+  const base15Centavos = dailyCentavos * 15 * creditedYears;
+  const sil5Centavos = dailyCentavos * 5 * creditedYears;
+  const thirteenth25Centavos = referenceTotalCentavos - base15Centavos - sil5Centavos;
+
+  const statutoryTotalCentavos = statutoryEligible ? referenceTotalCentavos : 0;
+
+  // Optional Company / CBA custom rate (days per credited year)
+  const hasCustomRate = cfg.customDays > STATUTORY_DAYS_PER_YEAR;
+  const companyTotalCentavos = Math.round(dailyCentavos * cfg.customDays * creditedYears);
+  const excessOverStatutoryCentavos = Math.max(0, companyTotalCentavos - referenceTotalCentavos);
+
+  return {
+    config: cfg,
+    dailyCentavos,
+    salaryCentavos,
+    factor,
+    datesValid,
+    actualYears,
+    actualMonths,
+    actualDays,
+    roundedUpBySixMonths,
+    creditedYears,
+    optionalAge,
+    compulsoryAge,
+    meetsTenure,
+    meetsAge,
+    meetsCompulsoryAge,
+    retirementType,
+    coveredEmployer,
+    statutoryEligible,
+    birTaxExempt,
+    base15Centavos,
+    sil5Centavos,
+    thirteenth25Centavos,
+    referenceTotalCentavos,
+    statutoryTotalCentavos,
+    hasCustomRate,
+    companyTotalCentavos,
+    excessOverStatutoryCentavos
+  };
+}
+
+function formatPhp(centavos) {
+  const safe = Number.isFinite(centavos) ? Math.round(centavos) : 0;
+  const sign = safe < 0 ? '-' : '';
+  const abs = Math.abs(safe);
+  const pesos = Math.floor(abs / 100);
+  const cents = abs % 100;
+  return `${sign}₱${pesos.toLocaleString('en-US')}.${String(cents).padStart(2, '0')}`;
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  if (/[",\n\r]/.test(safe)) {
+    return '"' + safe.replaceAll('"', '""') + '"';
+  }
+  return safe;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    MONTHLY_FACTORS,
+    MAX_SALARY_CENTAVOS,
+    STATUTORY_DAYS_PER_YEAR,
+    MIN_SERVICE_YEARS,
+    parseIsoUtcDate,
+    isLawReviewDue,
+    clampSalaryPhp,
+    toCentavos,
+    computeServiceDates,
+    normalizeConfig,
+    calculateRetirementPay,
+    formatPhp,
+    escapeCsvCell
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const stateKey = 'ph-retirement-ra7641.state.v1';
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_SAMPLE = Object.freeze({
+  payType: 'monthly',
+  salaryPhp: 35000,
+  factorKey: '313',
+  age: 60,
+  tenureMode: 'years',
+  years: 12,
+  months: 7,
+  hireDate: '2013-05-01',
+  retireDate: '2025-12-01',
+  isMiner: false,
+  exemptSmall: false,
+  customDays: 22.5,
+  employeeName: '',
+  companyName: ''
+});
+
+const BLANK_STATE = Object.freeze({
+  payType: 'monthly',
+  salaryPhp: 0,
+  factorKey: '313',
+  age: 60,
+  tenureMode: 'years',
+  years: 0,
+  months: 0,
+  hireDate: '2020-01-01',
+  retireDate: '2025-01-01',
+  isMiner: false,
+  exemptSmall: false,
+  customDays: 22.5,
+  employeeName: '',
+  companyName: ''
+});
+
+const SAMPLES = Object.freeze({
+  opt60: DEFAULT_SAMPLE,
+  comp65: Object.freeze({
+    ...DEFAULT_SAMPLE,
+    payType: 'monthly',
+    salaryPhp: 45000,
+    factorKey: '261',
+    age: 65,
+    tenureMode: 'years',
+    years: 15,
+    months: 0
+  }),
+  daily: Object.freeze({
+    ...DEFAULT_SAMPLE,
+    payType: 'daily',
+    salaryPhp: 895,
+    age: 60,
+    tenureMode: 'years',
+    years: 8,
+    months: 6
+  })
+});
+
+let state = loadState();
+let activeSample = detectActiveSample(state);
+let undoSnapshot = null;
+let toastTimer = 0;
+
+function detectActiveSample(cfg) {
+  for (const [k, s] of Object.entries(SAMPLES)) {
+    if (
+      cfg.payType === s.payType &&
+      cfg.salaryPhp === s.salaryPhp &&
+      cfg.factorKey === s.factorKey &&
+      cfg.age === s.age &&
+      cfg.tenureMode === s.tenureMode &&
+      cfg.years === s.years &&
+      cfg.months === s.months &&
+      cfg.isMiner === s.isMiner &&
+      cfg.exemptSmall === s.exemptSmall &&
+      cfg.customDays === s.customDays
+    ) {
+      return k;
+    }
+  }
+  return '';
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:ph-retirement-ra7641:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_SAMPLE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_SAMPLE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_SAMPLE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ph-retirement-ra7641:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? (options.canUndo ? 4500 : 2200);
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function setValueIfUnfocused(id, value, force = false) {
+  const node = el(id);
+  if (!node) return;
+  if (force || document.activeElement !== node) {
+    node.value = String(value);
+  }
+}
+
+function syncControlsFromState(force = false) {
+  el('payTypeMonthly').setAttribute('aria-pressed', String(state.payType === 'monthly'));
+  el('payTypeDaily').setAttribute('aria-pressed', String(state.payType === 'daily'));
+  el('factorRow').hidden = state.payType === 'daily';
+  setValueIfUnfocused('salaryInput', state.salaryPhp, force);
+  el('factorSelect').value = state.factorKey;
+  setValueIfUnfocused('ageInput', state.age, force);
+  el('tenureByYears').setAttribute('aria-pressed', String(state.tenureMode === 'years'));
+  el('tenureByDates').setAttribute('aria-pressed', String(state.tenureMode === 'dates'));
+  el('yearsGroup').hidden = state.tenureMode === 'dates';
+  el('datesGroup').hidden = state.tenureMode !== 'dates';
+  setValueIfUnfocused('yearsInput', state.years, force);
+  setValueIfUnfocused('monthsInput', state.months, force);
+  el('hireDateInput').value = state.hireDate;
+  el('retireDateInput').value = state.retireDate;
+  el('isMinerCheck').checked = state.isMiner;
+  el('exemptSmallCheck').checked = state.exemptSmall;
+  setValueIfUnfocused('customDaysInput', state.customDays, force);
+  setValueIfUnfocused('employeeNameInput', state.employeeName, force);
+  setValueIfUnfocused('companyNameInput', state.companyName, force);
+
+  for (const btn of document.querySelectorAll('[data-sample]')) {
+    btn.classList.toggle('is-active', btn.dataset.sample === activeSample);
+  }
+}
+
+function buildPlainSummary(res) {
+  const t = messages.en;
+  const lines = [
+    `PH RA 7641 Retirement Pay (${LAW_META.taxYear})`,
+    `Daily Rate: ${formatPhp(res.dailyCentavos)}`,
+    `Service Tenure: ${res.actualYears} yr ${res.actualMonths} mo -> ${res.creditedYears} credited yr`,
+    `15 days Basic: ${formatPhp(res.base15Centavos)}`,
+    `5 days SIL: ${formatPhp(res.sil5Centavos)}`,
+    `2.5 days 13th-Month: ${formatPhp(res.thirteenth25Centavos)}`,
+    `Statutory Minimum (22.5 days/yr): ${formatPhp(res.statutoryTotalCentavos)}`,
+    `Eligibility: ${res.statutoryEligible ? 'Eligible' : 'Not Eligible'} | BIR Tax: ${res.birTaxExempt ? 'Tax-Exempt (NIRC Sec. 32(B)(6)(a))' : 'Check status'}`
+  ];
+  if (res.hasCustomRate) {
+    lines.push(`Company/CBA Plan (${res.config.customDays} days/yr): ${formatPhp(res.companyTotalCentavos)}`);
+  }
+  lines.push(t.disclaimerShort);
+  return lines.join('\n');
+}
+
+function render() {
+  const t = messages.en;
+  const res = calculateRetirementPay(state);
+
+  el('salaryInputLabel').textContent = state.payType === 'daily' ? t.salaryLabelDaily : t.salaryLabelMonthly;
+  el('dailyPreview').textContent = formatPhp(res.dailyCentavos);
+
+  if (!res.datesValid) {
+    el('tenureSummaryText').textContent = t.badgeInvalidDates;
+  } else {
+    let txt = t.tenureSummary
+      .replace('{years}', res.actualYears)
+      .replace('{months}', res.actualMonths)
+      .replace('{credited}', res.creditedYears);
+    if (res.roundedUpBySixMonths) txt += ' ' + t.tenureRoundedNote;
+    el('tenureSummaryText').textContent = txt;
+  }
+
+  const badge = el('eligibilityBadge');
+  badge.className = 'status-badge';
+  let statusText = '';
+  if (!res.datesValid) {
+    badge.classList.add('is-danger');
+    statusText = t.badgeInvalidDates;
+  } else if (state.exemptSmall) {
+    badge.classList.add('is-warn');
+    statusText = t.badgeExempt;
+  } else if (!res.meetsTenure) {
+    badge.classList.add('is-warn');
+    statusText = t.badgeShortTenure;
+  } else if (!res.meetsAge) {
+    badge.classList.add('is-warn');
+    statusText = t.badgeUnderage;
+  } else if (state.isMiner) {
+    badge.classList.add('is-ok');
+    statusText = res.retirementType === 'compulsory' ? t.badgeEligibleMinerComp : t.badgeEligibleMinerOpt;
+  } else {
+    badge.classList.add('is-ok');
+    statusText = res.retirementType === 'compulsory' ? t.badgeEligibleComp : t.badgeEligibleOpt;
+  }
+  badge.textContent = statusText;
+
+  const birBadge = el('birBadge');
+  birBadge.className = 'status-badge ' + (res.birTaxExempt ? 'is-ok' : 'is-neutral');
+  birBadge.textContent = res.birTaxExempt ? t.birExempt : t.birCheck;
+
+  el('heroLabel').textContent = res.statutoryEligible ? t.heroLabelEligible : t.heroLabelIneligible;
+  el('heroOutput').textContent = formatPhp(res.statutoryTotalCentavos);
+  el('heroSub').textContent = `${res.creditedYears} credited yr × 22.5 days × ${formatPhp(res.dailyCentavos)}/day`;
+
+  const refNotice = el('referenceNotice');
+  if (!res.statutoryEligible && res.referenceTotalCentavos > 0) {
+    refNotice.hidden = false;
+    refNotice.textContent = `${t.heroLabelReference}: ${formatPhp(res.referenceTotalCentavos)} (if statutory conditions were met)`;
+  } else {
+    refNotice.hidden = true;
+  }
+
+  el('bd15Val').textContent = formatPhp(res.base15Centavos);
+  el('bd5Val').textContent = formatPhp(res.sil5Centavos);
+  el('bd25Val').textContent = formatPhp(res.thirteenth25Centavos);
+  el('bdTotalLabel').textContent = t.bdStatutoryTotal.replace('{yrs}', res.creditedYears);
+  el('bdTotalVal').textContent = formatPhp(res.referenceTotalCentavos);
+
+  el('bdCompanyRow').hidden = !res.hasCustomRate;
+  el('bdExcessRow').hidden = !res.hasCustomRate;
+  if (res.hasCustomRate) {
+    el('bdCompanyLabel').textContent = t.bdCompanyTotal.replace('{days}', state.customDays).replace('{yrs}', res.creditedYears);
+    el('bdCompanyVal').textContent = formatPhp(res.companyTotalCentavos);
+    el('bdExcessVal').textContent = formatPhp(res.excessOverStatutoryCentavos);
+  }
+
+  el('chkAgeItem').className = 'chk-item ' + (res.meetsAge ? 'is-pass' : 'is-fail');
+  el('chkAgeText').textContent = (res.meetsAge ? t.chkAgePass : t.chkAgeFail).replace('{min}', res.optionalAge);
+  el('chkTenureItem').className = 'chk-item ' + (res.meetsTenure ? 'is-pass' : 'is-fail');
+  el('chkTenureText').textContent = res.meetsTenure ? t.chkTenurePass : t.chkTenureFail;
+  el('chkEmployerItem').className = 'chk-item ' + (res.coveredEmployer ? 'is-pass' : 'is-fail');
+  el('chkEmployerText').textContent = res.coveredEmployer ? t.chkEmployerPass : t.chkEmployerExempt;
+
+  // Mobile sticky summary bar
+  el('msbStatus').textContent = statusText;
+  el('msbStatus').className = 'msb-status' + (res.statutoryEligible ? '' : ' is-warn');
+  el('msbSub').textContent = `${res.creditedYears} yr × 22.5 d`;
+  el('msbAmount').textContent = formatPhp(res.statutoryTotalCentavos);
+
+  // Print-only labels
+  el('printEmployee').textContent = state.employeeName.trim() || '—';
+  el('printCompany').textContent = state.companyName.trim() || '—';
+  el('printTenure').textContent = `${res.actualYears} yr ${res.actualMonths} mo (${res.creditedYears} credited yr)`;
+  el('printAge').textContent = `${state.age} yrs (${state.isMiner ? 'Miner RA 10757' : 'Private Sector'})`;
+}
+
+function updateState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  activeSample = detectActiveSample(state);
+  saveState();
+  syncControlsFromState();
+  render();
+}
+
+function initTranslations() {
+  const t = messages.en;
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  el('version').textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  for (const id of ['help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+    const params = new URLSearchParams({ app: 'ph-retirement-ra7641', v: ver, lang: 'en' });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  const banner = el('lawReviewBanner');
+  if (banner) banner.hidden = !isLawReviewDue();
+}
+
+function switchMobileTab(target) {
+  const showBreakdown = target === 'breakdown';
+  el('tabInputs').setAttribute('aria-selected', String(!showBreakdown));
+  el('tabBreakdown').setAttribute('aria-selected', String(showBreakdown));
+  el('panelInputs').classList.toggle('is-active', !showBreakdown);
+  el('panelBreakdown').classList.toggle('is-active', showBreakdown);
+  el('mobileSummaryBar').classList.toggle('is-hidden-tab', showBreakdown);
+}
+
+el('tabInputs').onclick = () => switchMobileTab('inputs');
+el('tabBreakdown').onclick = () => switchMobileTab('breakdown');
+
+el('payTypeMonthly').onclick = () => {
+  const nextSalary = state.payType === 'daily' ? Math.round((state.salaryPhp * MONTHLY_FACTORS[state.factorKey].denominator) / MONTHLY_FACTORS[state.factorKey].numerator) : state.salaryPhp;
+  updateState({ payType: 'monthly', salaryPhp: nextSalary });
+};
+el('payTypeDaily').onclick = () => {
+  const res = calculateRetirementPay(state);
+  const nextSalary = state.payType === 'monthly' ? Math.round(res.dailyCentavos) / 100 : state.salaryPhp;
+  updateState({ payType: 'daily', salaryPhp: nextSalary });
+};
+
+const bindNumericInput = (id, key) => {
+  const node = el(id);
+  node.oninput = () => updateState({ [key]: node.value });
+  node.onblur = () => syncControlsFromState(true);
+};
+
+bindNumericInput('salaryInput', 'salaryPhp');
+el('factorSelect').onchange = () => updateState({ factorKey: el('factorSelect').value });
+bindNumericInput('ageInput', 'age');
+el('agePreset60').onclick = () => updateState({ age: 60 });
+el('agePreset65').onclick = () => updateState({ age: 65 });
+
+el('tenureByYears').onclick = () => updateState({ tenureMode: 'years' });
+el('tenureByDates').onclick = () => updateState({ tenureMode: 'dates' });
+bindNumericInput('yearsInput', 'years');
+bindNumericInput('monthsInput', 'months');
+el('hireDateInput').onchange = () => updateState({ hireDate: el('hireDateInput').value });
+el('retireDateInput').onchange = () => updateState({ retireDate: el('retireDateInput').value });
+
+el('isMinerCheck').onchange = () => updateState({ isMiner: el('isMinerCheck').checked });
+el('exemptSmallCheck').onchange = () => updateState({ exemptSmall: el('exemptSmallCheck').checked });
+bindNumericInput('customDaysInput', 'customDays');
+el('employeeNameInput').oninput = () => { state.employeeName = el('employeeNameInput').value; saveState(); render(); };
+el('companyNameInput').oninput = () => { state.companyName = el('companyNameInput').value; saveState(); render(); };
+
+for (const btn of document.querySelectorAll('[data-sample]')) {
+  btn.onclick = () => {
+    const key = btn.dataset.sample;
+    if (!Object.hasOwn(SAMPLES, key)) return;
+    undoSnapshot = { ...state };
+    updateState(SAMPLES[key]);
+    showToast(messages.en.sampleLoaded, { canUndo: true });
+  };
+}
+
+el('resetBtn').onclick = () => {
+  undoSnapshot = { ...state };
+  updateState(BLANK_STATE);
+  showToast(messages.en.resetDone, { canUndo: true });
+};
+
+if (undoBtn) {
+  undoBtn.onclick = () => {
+    if (!undoSnapshot) return;
+    const prev = undoSnapshot;
+    undoSnapshot = null;
+    updateState(prev);
+    showToast(messages.en.undone);
+  };
+}
+
+el('copySummaryBtn').onclick = async () => {
+  const res = calculateRetirementPay(state);
+  const summary = buildPlainSummary(res);
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(summary);
+      showToast(messages.en.copied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = summary;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? messages.en.copied : messages.en.copyFallback);
+  } catch {
+    showToast(messages.en.copyFallback);
+  }
+};
+
+el('printSheetBtn').onclick = () => {
+  if (typeof window.print === 'function') window.print();
+};
+
+el('downloadCsvBtn').onclick = () => {
+  const res = calculateRetirementPay(state);
+  const rows = [
+    ['Item', 'Detail', 'Amount (PHP)'],
+    ['Legal Basis', 'PH RA 7641 / Labor Code Art. 302', LAW_META.taxYear],
+    ['Employee', state.employeeName || 'N/A', ''],
+    ['Employer', state.companyName || 'N/A', ''],
+    ['Daily Rate', state.payType === 'monthly' ? `Monthly ${state.salaryPhp} / ${state.factorKey}` : 'Direct Daily', (res.dailyCentavos / 100).toFixed(2)],
+    ['Service Tenure', `${res.actualYears} yr ${res.actualMonths} mo`, `${res.creditedYears} credited yr`],
+    ['15 days Basic Salary', '15 x Daily x Credited Years', (res.base15Centavos / 100).toFixed(2)],
+    ['5 days SIL', '5 x Daily x Credited Years', (res.sil5Centavos / 100).toFixed(2)],
+    ['2.5 days 13th-Month', '2.5 x Daily x Credited Years', (res.thirteenth25Centavos / 100).toFixed(2)],
+    ['Statutory Retirement Pay', res.statutoryEligible ? 'Eligible' : 'Not Eligible', (res.statutoryTotalCentavos / 100).toFixed(2)],
+    ...(res.hasCustomRate ? [
+      [`Company / CBA Plan (${res.config.customDays} days/yr)`, `${res.creditedYears} credited yr`, (res.companyTotalCentavos / 100).toFixed(2)],
+      ['Excess over Statutory Minimum', 'Company - Statutory', (res.excessOverStatutoryCentavos / 100).toFixed(2)]
+    ] : []),
+    ['BIR Tax Status', res.birTaxExempt ? 'Tax-Exempt (NIRC Sec. 32(B)(6)(a))' : 'Check status', '']
+  ];
+  const csv = '\uFEFF' + rows.map(r => r.map(escapeCsvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', 'ph-ra7641-retirement-pay.csv');
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(messages.en.csvExported);
+};
+
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages.en;
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+initTranslations();
+syncControlsFromState();
+render();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ph-retirement-ra7641-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
